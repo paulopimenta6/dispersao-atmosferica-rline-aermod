@@ -13,6 +13,7 @@ from typing import Collection, Sequence
 import numpy as np
 import pandas as pd
 
+from .config import MeteorologyConfig
 from .errors import PipelineValidationError
 
 AERMOD_COLUMNS = [
@@ -489,15 +490,21 @@ def validate_aermod_completion(path: str | Path, expected_periods: int) -> None:
             )
 
 
-def parse_rline_meteorology_periods(path: str | Path) -> set[Period]:
+def parse_rline_meteorology_periods(
+    path: str | Path, *, expected: MeteorologyConfig | None = None
+) -> set[Period]:
     """Read and validate calendar periods from an AERMET surface file."""
 
     source = _require_file(path, "meteorologia RLINE")
     try:
-        lines = source.read_text(encoding="ascii").splitlines()[1:]
+        header, *lines = source.read_text(encoding="ascii").splitlines()
     except (OSError, UnicodeError) as error:
         raise PipelineValidationError(f"falha ao ler {source}: {error}") from error
 
+    if expected:
+        station = re.search(r"\bOS_ID:\s*([0-9]+)\b", header)
+        if not station or int(station[1]) != expected.estacao:
+            raise PipelineValidationError("Estação OS_ID do SFC diverge da meteorologia declarada")
     periods: set[Period] = set()
     for line_number, line in enumerate(lines, start=2):
         if not line.strip():
@@ -513,6 +520,8 @@ def parse_rline_meteorology_periods(path: str | Path) -> set[Period]:
                 f"{source}:{line_number}: periodo meteorologico invalido"
             ) from error
         actual_julian_day = calendar_day.timetuple().tm_yday
+        if expected and year != expected.ano:
+            raise PipelineValidationError("Ano do SFC diverge da meteorologia declarada")
         if julian_day != actual_julian_day or not 1 <= hour <= 24:
             raise PipelineValidationError(
                 f"{source}:{line_number}: calendario/JD/hora inconsistentes"

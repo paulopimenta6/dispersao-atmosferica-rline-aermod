@@ -14,6 +14,8 @@ ENTRY_DOCUMENTS = (
     ROOT / "docs" / "PRIMEIROS_PASSOS.md",
     ROOT / "docs" / "GUIA_PROJETO.md",
     ROOT / "docs" / "FORMATOS_DE_ENTRADA.md",
+    ROOT / "docs" / "BRASIL.md",
+    ROOT / "docs" / "MAPAS.md",
 )
 MARKDOWN_LINK = re.compile(r"\[[^]]+\]\(([^)]+)\)")
 

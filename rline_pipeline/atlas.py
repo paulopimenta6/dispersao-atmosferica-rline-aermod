@@ -32,6 +32,8 @@ def scale(key, values):
 def _title(config):
     ref = config.georreferencia
     mode = "Dados sintéticos" if ref.sintetico else "Simulação"
+    if config.poluente != "OTHER":
+        mode += f" · {config.poluente}"
     return f"{config.nome}   /   {mode}   /   EPSG:{ref.epsg}   /   {config.periodos_esperados} h"
 
 

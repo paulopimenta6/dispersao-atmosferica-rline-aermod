@@ -13,6 +13,8 @@ make geo-example
 Abra `build/reports/exemplo-geo/mapas/mapa.html` no navegador. O exemplo
 reaproveita 120 horas e 806 receptores do caso de referência. A localização no
 Brasil é **ilustrativa**. Os dados são sintéticos e a via desenhada é fictícia.
+Para trabalhar com uma estação brasileira e um trecho inventariado, siga o
+[exemplo de Copacabana](BRASIL.md).
 
 1. Escolha **Ruas**, **Satélite** ou **Sem fundo**. Ajuste a opacidade para enxergar a base.
 2. Selecione uma variável e clique em uma célula para ler o valor e a posição
@@ -57,10 +59,11 @@ padrão é `lines`. Confira a feição no QGIS antes de usar a geometria.
 O importador usa as dimensões horizontais e as fontes ao nível do solo.
 
 O modo padrão identifica o exemplo como sintético. Use `--dados-reais` apenas
-com geometria, emissões e meteorologia documentadas. Confira o período, os
-identificadores da estação e o ano dos controles. O gerador do projeto usa
-a configuração meteorológica do exemplo de 1988. A importação da via por si
-só não adapta esses controles para outra estação ou outro ano.
+com geometria, emissões e meteorologia documentadas. Essa opção exige o
+bloco [`meteorologia`](FORMATOS_DE_ENTRADA.md) no modelo JSON. Se já tiver
+um caso com `sintetico: false`, inclua esse bloco e regenere as entradas.
+O importador preserva o ano, a estação e a altitude do modelo. Use os arquivos
+SFC e PFL preparados para o mesmo local e período.
 
 ## Configuração da grade
 

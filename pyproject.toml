@@ -47,3 +47,7 @@ markers = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
+# Mesmo conjunto básico do Ruff 0.14 em todas as versões aceitas pelo projeto.
+select = ["E4", "E7", "E9", "F"]

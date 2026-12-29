@@ -200,6 +200,8 @@ def export_maps(
         ) from error
     metadata = {
         "caso": config.nome,
+        "poluente": config.poluente,
+        "meteorologia": asdict(config.meteorologia) if config.meteorologia else None,
         "georreferencia": asdict(config.georreferencia),
         "grade": asdict(config.grid),
         "receptores": len(table),

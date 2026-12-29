@@ -1,12 +1,14 @@
 """Regressões para a orientação da grade, dados horários e entradas viárias."""
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from PIL import Image
 
 from rline_pipeline import (
     GeoReference,
@@ -18,7 +20,7 @@ from rline_pipeline import (
     validate_case_config,
 )
 from rline_pipeline.generation import validate_generated_case_inputs
-from rline_pipeline.maps import VARIABLES, export_maps
+from rline_pipeline.maps import VARIABLES, export_maps, hourly_weather
 from rline_pipeline.provenance import _RUN_FILES, verify_run_manifest, write_run_seal
 from rline_pipeline.spatial import MAP_FILES, import_road, road_distances
 
@@ -36,6 +38,7 @@ REFERENCE = GeoReference(31983, 333000, 7395000, True)
     [
         {"epsg": 4326},
         {"epsg": 3857},
+        {"epsg": 999999},
         {"origem_x_m": -46.6, "origem_y_m": -23.5},
         {"vertices_m": ((0, 0), (0, 0))},
         {"vertices_m": ((0, 0), (5, 30))},
@@ -76,15 +79,38 @@ def test_import_preserves_segments_and_changes_in_origin_invalidate_maps(tmp_pat
     assert not (case / "mapas/mapa.html").exists()
 
 
-def test_export_aligns_points_rasters_periods_and_zero_denominators(tmp_path, monkeypatch):
-    from rline_pipeline import atlas
+def test_import_requires_unique_continuous_road_and_safe_destination(tmp_path):
+    from shapely.geometry import LineString, MultiLineString, Point
 
-    # Exercita a publicação dos dados e o HTML sem renderizar todas as páginas do atlas.
-    def stub_atlas(output, *_args):
-        for name in ["atlas.pdf", "atlas.png", "superficie_3d.png"]:
-            (output / name).write_bytes(b"stub")
+    path = tmp_path / "roads.geojson"
+    lines = [LineString([(0, 0), (0, 1)]), LineString([(2, 2), (2, 3)])]
+    gpd.GeoDataFrame(geometry=[Point(1, 1), MultiLineString(lines)], crs=4326).to_file(path)
+    output = tmp_path / "case"
+    for options, reason in [
+        ({}, "Selecione --feicao"),
+        ({"feature": 2}, "inexistente"),
+        ({"feature": 0}, "uma linha"),
+        ({"feature": 1}, "contínua"),
+        ({"margin": 0}, "positivos"),
+    ]:
+        parameters = {"epsg": 31983, "step": 50, "margin": 40, **options}
+        with pytest.raises(PipelineValidationError, match=reason):
+            import_road(TEMPLATE, path, output, **parameters)
+    assert not output.exists()
+    with pytest.raises(PipelineValidationError, match="pasta nova"):
+        import_road(TEMPLATE, path, tmp_path, epsg=31983, step=50, margin=40)
 
-    monkeypatch.setattr(atlas, "draw_atlas", stub_atlas)
+
+def test_missing_or_misaligned_wind_cannot_be_published(tmp_path):
+    weather = tmp_path / "short.SFC"
+    weather.write_text("header\n1988 3 1 61 1\n")
+    with pytest.raises(PipelineValidationError, match="divergentes"):
+        hourly_weather(weather, [(1988, 61, 2)])
+    with pytest.raises(PipelineValidationError, match="Vento ausente"):
+        hourly_weather(weather, [(1988, 61, 1)])
+
+
+def test_export_aligns_points_rasters_periods_and_zero_denominators(tmp_path):
     config = replace(
         load_case_config(TEMPLATE),
         georreferencia=REFERENCE,
@@ -112,6 +138,12 @@ def test_export_aligns_points_rasters_periods_and_zero_denominators(tmp_path, mo
     ).to_file(context)
     export_maps(tmp_path, config, merged.iloc[::-1], rline, weather, {"escolas": context})
     output = tmp_path / "mapas"
+    pdf = (output / "atlas.pdf").read_bytes()
+    assert pdf.startswith(b"%PDF-") and len(re.findall(rb"/Type\s*/Page\b", pdf)) == 3
+    for name in ("atlas.png", "superficie_3d.png"):
+        with Image.open(output / name) as picture:
+            assert picture.format == "PNG" and min(picture.size) > 500
+            picture.verify()
     with rasterio.open(output / "estatisticas.tif") as raster:
         assert raster.crs.to_epsg() == 31983
         assert raster.descriptions == tuple(VARIABLES)

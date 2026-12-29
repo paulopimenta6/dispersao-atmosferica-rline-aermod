@@ -1,0 +1,25 @@
+{
+  "nome": "copacabana_co",
+  "dia_local": "2013-07-02",
+  "estacao": {
+    "codigo": 1,
+    "latitude": -22.96500373,
+    "longitude": -43.18048165
+  },
+  "inventario": {
+    "ano": 2013,
+    "via": "Rua Barata Ribeiro - Trecho 1",
+    "inicio_m": [686614, 7459228],
+    "fim_m": [686501, 7459151],
+    "co_t_ano": 0.71
+  },
+  "epsg": 31983,
+  "hipoteses": {
+    "largura_m": 12,
+    "altura_sensor_m": 10,
+    "altitude_base_m": 0,
+    "albedo": 0.2,
+    "razao_bowen": 0.8,
+    "rugosidade_m": 0.5
+  }
+}

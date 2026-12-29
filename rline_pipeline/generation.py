@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 
 from ._io import publish_file_set
-from .config import CaseConfig, decimal_grid_axes, load_case_config
+from .config import CaseConfig, MeteorologyConfig, decimal_grid_axes, load_case_config
 from .errors import PipelineValidationError
 from .spatial import MAP_FILES
 
@@ -32,6 +32,7 @@ def build_aermod_control(config: CaseConfig, *, title: str | None = None) -> str
     """Monta o control file AERMOD de forma deterministica."""
 
     grid = config.grid
+    met = config.meteorologia or MeteorologyConfig(99999, 1988, 10.0)
     titleone = config.nome.upper() if title is None else title
     vertices = config.road_vertices
     sources = []
@@ -48,7 +49,7 @@ def build_aermod_control(config: CaseConfig, *, title: str | None = None) -> str
             f"   TITLEONE   {titleone}\n",
             "   MODELOPT   DFAULT CONC\n",
             "   AVERTIME   PERIOD\n",
-            "   POLLUTID   OTHER\n",
+            f"   POLLUTID   {config.poluente}\n",
             "   RUNORNOT   RUN\n",
             "CO FINISHED\n\n",
             "SO STARTING\n",
@@ -66,10 +67,10 @@ def build_aermod_control(config: CaseConfig, *, title: str | None = None) -> str
             "ME STARTING\n",
             "   SURFFILE   ONSITE.SFC\n",
             "   PROFFILE   ONSITE.PFL\n",
-            "   SURFDATA   99999  1988\n",
-            "   UAIRDATA   99999  1988\n",
-            "   SITEDATA   99999  1988\n",
-            "   PROFBASE   10.0 METERS\n",
+            f"   SURFDATA   {met.estacao}  {met.ano}\n",
+            f"   UAIRDATA   {met.estacao}  {met.ano}\n",
+            f"   SITEDATA   {met.estacao}  {met.ano}\n",
+            f"   PROFBASE   {_format_decimal(met.altitude_base_m)} METERS\n",
             "ME FINISHED\n\n",
             "OU STARTING\n",
             "   RECTABLE   ALLAVE FIRST\n",

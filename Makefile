@@ -6,10 +6,11 @@ SHELL := /bin/bash
 	rline-provenance-check aermet-provenance-check aermod-provenance-check \
 	model-provenance-check clean clean-aermet clean-aermod \
 	clean-rline-original rline-clean test test-rline quality \
-	scientific-regression quality-report field-report geo-example example-data doctor docs-check
+	scientific-regression quality-report field-report geo-example brasil-example example-data doctor docs-check
 
 PYTHON ?= python3
 BUILD_DIR := build
+BRASIL_DIR ?= $(BUILD_DIR)/examples/copacabana
 
 AERMET_SOURCE_DIR := aermet_and_aermod/aermet_source
 AERMET_BUILD_DIR := $(BUILD_DIR)/aermet
@@ -138,6 +139,9 @@ quality-report:
 
 field-report:
 	$(PYTHON) scripts/comparar_campo.py
+
+brasil-example:
+	$(PYTHON) scripts/caso_brasil.py --saida "$(BRASIL_DIR)"
 
 geo-example:
 	$(PYTHON) scripts/mapas.py exportar casos/caso1_referencia \

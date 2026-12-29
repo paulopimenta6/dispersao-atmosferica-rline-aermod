@@ -308,7 +308,9 @@ def load_case_results(
             )
     except OSError as error:
         raise PipelineValidationError("meteorologia publicada do caso esta ausente") from error
-    expected_periods = parse_rline_meteorology_periods(rline_meteorology)
+    expected_periods = parse_rline_meteorology_periods(
+        rline_meteorology, expected=case_config.meteorologia
+    )
     if len(expected_periods) != case_config.periodos_esperados:
         raise PipelineValidationError(
             f"meteorologia contem {len(expected_periods)} periodos; "

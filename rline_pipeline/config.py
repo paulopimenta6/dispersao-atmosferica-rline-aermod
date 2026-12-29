@@ -55,6 +55,15 @@ class GeoReference:
 
 
 @dataclass(frozen=True)
+class MeteorologyConfig:
+    """Identificação do perfil e da estação local ONSITE."""
+
+    estacao: int
+    ano: int
+    altitude_base_m: float
+
+
+@dataclass(frozen=True)
 class CaseConfig:
     """Configuracao validada e imutavel de um caso."""
 
@@ -70,6 +79,8 @@ class CaseConfig:
     periodos_esperados: int
     emis_fator: float | None = None
     georreferencia: GeoReference | None = None
+    meteorologia: MeteorologyConfig | None = None
+    poluente: str = "OTHER"
 
     @property
     def emissao_rline(self) -> float:
@@ -189,6 +200,16 @@ def validate_case_config(config: CaseConfig) -> None:
         from .spatial import validate_georeference
 
         validate_georeference(config)
+        if not config.georreferencia.sintetico and config.meteorologia is None:
+            raise ConfigValidationError("Dados reais exigem meteorologia com estação, ano e altitude")
+    if config.meteorologia:
+        met = config.meteorologia
+        if not (
+            1 <= met.estacao <= 99999999
+            and 1900 <= met.ano <= 2099
+            and math.isfinite(met.altitude_base_m)
+        ):
+            raise ConfigValidationError("Estação, ano ou altitude meteorológica inválida")
     road_grid_start, road_grid_end = config.transect_limits
     if road_grid_start > road_grid_end:
         raise ConfigValidationError("a rodovia nao intercepta a extensao X da grade")
@@ -246,6 +267,7 @@ def load_case_config(path: str | Path) -> CaseConfig:
         reference["vertices_m"] = tuple(
             (float(x), float(y)) for x, y in reference.get("vertices_m", [])
         )
+    met = raw.get("meteorologia")
     config = CaseConfig(
         schema_version=int(raw["schema_version"]),
         nome=raw["nome"],
@@ -266,6 +288,11 @@ def load_case_config(path: str | Path) -> CaseConfig:
         periodos_esperados=int(raw["periodos_esperados"]),
         emis_fator=(None if raw.get("emis_fator") is None else float(raw["emis_fator"])),
         georreferencia=GeoReference(**reference) if reference else None,
+        meteorologia=(
+            MeteorologyConfig(int(met["estacao"]), int(met["ano"]), float(met["altitude_base_m"]))
+            if met else None
+        ),
+        poluente=raw.get("poluente", "OTHER"),
     )
     validate_case_config(config)
     return config

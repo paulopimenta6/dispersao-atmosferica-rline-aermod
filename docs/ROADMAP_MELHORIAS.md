@@ -2,6 +2,10 @@
 
 ## Entregue nesta revisão
 
+- [caso de Copacabana](BRASIL.md) com medições horárias e inventário veicular,
+  verificação da estação e comparação descritiva de CO
+- cobertura mínima de 90% na CI, renderização do atlas, teste do mapa no
+  navegador e execução da via curva com os dois modelos
 - índice espacial de memória linear no merge por tolerância, testado com
   100.000 coordenadas;
 - validação explícita de `GRP=ALL`, `NETID=RCART`, período e meteorologia;
@@ -24,7 +28,6 @@
 |---|---|---|
 | P0 | auditoria do ZIP oficial v26135 | URL, data, hash do ZIP e comparação arquivo a arquivo registrados |
 | P1 | protocolo pré-registrado | critérios de campo fixados antes de inspecionar métricas finais |
-| P1 | cobertura >= 90% | acompanhar a cobertura medida na CI e testar caminhos de falha ainda descobertos |
 | P2 | dashboard renderizado | consumidor HTML/XLSX lê exclusivamente `quality-summary.json` e exibe `null` como “não medido” |
 | P2 | análise de sensibilidade | semente, estabilidade, direção, largura, emissão e grade com intervalos reportados |
 

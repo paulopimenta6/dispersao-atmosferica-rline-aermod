@@ -4,6 +4,16 @@
   "title": "Configuracao de caso RLINE/AERMOD v1",
   "type": "object",
   "additionalProperties": false,
+  "if": {
+    "required": ["georreferencia"],
+    "properties": {
+      "georreferencia": {
+        "required": ["sintetico"],
+        "properties": {"sintetico": {"const": false}}
+      }
+    }
+  },
+  "then": {"required": ["meteorologia"]},
   "required": [
     "schema_version",
     "nome",
@@ -17,6 +27,17 @@
     "periodos_esperados"
   ],
   "properties": {
+    "poluente": {"enum": ["CO", "OTHER"]},
+    "meteorologia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estacao", "ano", "altitude_base_m"],
+      "properties": {
+        "estacao": {"type": "integer", "minimum": 1, "maximum": 99999999},
+        "ano": {"type": "integer", "minimum": 1900, "maximum": 2099},
+        "altitude_base_m": {"type": "number"}
+      }
+    },
     "georreferencia": {
       "type": "object",
       "additionalProperties": false,

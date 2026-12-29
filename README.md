@@ -28,13 +28,14 @@ Pense nele como uma pequena equipe:
 | rodar um exemplo pequeno, sem conhecer o projeto | [Primeiros passos](docs/PRIMEIROS_PASSOS.md) |
 | entender que arquivos devo fornecer | [Formatos de entrada](docs/FORMATOS_DE_ENTRADA.md) |
 | visualizar concentrações sobre ruas e satélite, importar uma via ou abrir no QGIS | [Mapas georreferenciados](docs/MAPAS.md) |
+| simular um trecho do Rio de Janeiro e comparar com uma estação | [CO em Copacabana](docs/BRASIL.md) |
 | entender os resultados e as métricas | [Validação científica](docs/VALIDACAO_CIENTIFICA.md) |
 | conhecer a arquitetura e a execução segura | [Guia do projeto](docs/GUIA_PROJETO.md) |
 | desenvolver ou revisar o código | [Documentação técnica](docs/README.md) |
 
-> **Importante:** o exemplo incluído usa dados sintéticos, isto é, inventados
-> de forma controlada para testar o software. Ele não representa uma cidade
-> real e não deve ser usado como estudo ambiental ou regulatório.
+> O exemplo para iniciantes usa dados sintéticos, criados para testar o software.
+> O caso de Copacabana combina medições, inventário, reanálise e hipóteses.
+> Ambos são educativos e têm limitações para uso ambiental ou regulatório.
 
 ## Visão técnica
 
@@ -126,6 +127,7 @@ rode pipelines completos em um worktree descartável, conforme
 | `make quality-report` | contrato JSON do painel em `build/reports/quality-summary.json` |
 | `make field-report` | três tabelas de comparação com medições, resumo JSON e gráfico `campo.png` em `build/reports/campo/` |
 | `make geo-example` | atlas e mapa interativo da grade sintética com posição ilustrativa em `build/reports/exemplo-geo/mapas/` |
+| `make brasil-example` | 24 horas de CO, mapas e comparação com o MonitorAr-Rio em `build/examples/copacabana/` |
 | `make example-data` | exemplo sintético 24 h e grade 5 x 5 em `build/examples/` |
 | `make scientific-regression` | testes rápidos, casos versionados e regressões EPA em diretórios temporários |
 | `RUN_FULL_PIPELINE=1 make scientific-regression` | acrescenta o pipeline canônico completo e, depois, os quatro casos configurados |
@@ -311,8 +313,9 @@ Todos os valores observados estão dentro dos limites documentados em
 ## Integração contínua
 
 - `.github/workflows/ci.yml`: em push, pull request e execução manual, roda a
-  suíte rápida, valida Shell e recompila AERMET, AERMOD e as variantes original,
-  corrigida release e corrigida debug.
+  suíte rápida, exige pelo menos 90% de cobertura de linhas, verifica Ruff e
+  Bash e recompila os modelos. Executa o exemplo inicial, a via curva e o
+  caso de Copacabana. Confere os manifestos e testa o mapa no Chrome.
 - `.github/workflows/scientific-regression.yml`: semanal e manual, cria um
   worktree isolado, executa a regressão completa com `RUN_FULL_PIPELINE=1`,
   verifica que resultados versionados não mudaram e publica apenas diagnósticos.

@@ -51,22 +51,15 @@ jobs:
       - name: Install project dependencies
         run: bash .github/scripts/install-python-deps.sh
 
-      - name: Validate Bash syntax
-        run: git ls-files -z -- "*.sh" | xargs -0 -r -n 1 bash -n
+      - name: Check Python and Bash
+        run: make quality
 
       - name: Run Python tests
         run: |
-          status=0
           mkdir -p build/reports
           export COVERAGE_FILE="$RUNNER_TEMP/.coverage"
           python -m pytest -m "not scientific" --cov=rline_pipeline \
-            --cov-report=json:build/reports/coverage.json || status=$?
-          if [[ "$status" -eq 5 ]]; then
-            echo "No pytest tests were collected; running the legacy Python verification suite."
-            python scripts/teste_casos.py
-          elif [[ "$status" -ne 0 ]]; then
-            exit "$status"
-          fi
+            --cov-precision=3 --cov-fail-under=90 --cov-report=json:build/reports/coverage.json
 
       - name: Export quality and field reports
         run: |
@@ -125,3 +118,32 @@ jobs:
           DIR_DADOS_AERMET="$bundle/meteorology" bash scripts/run_caso.sh "$bundle/case"
           python scripts/teste_casos.py --exigir-manifesto "$bundle/case"
           test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+      - name: Run the curved road and the Copacabana case
+        run: |
+          bundle=build/examples/smoke-crosswind
+          road=build/examples/via-geo
+          python scripts/mapas.py importar docs/exemplos/via-sintetica.geojson \
+            --modelo "$bundle/case/config.json" --epsg 31983 --passo 50 --margem 40 --saida "$road"
+          DIR_DADOS_AERMET="$bundle/meteorology" bash scripts/run_caso.sh "$road"
+          make brasil-example
+          python scripts/teste_casos.py --exigir-manifesto "$road" build/examples/copacabana/case
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+      - name: Check map controls with local Leaflet in Chrome
+        run: |
+          python -m pip install playwright==1.55.0
+          for ext in css js; do
+            curl --fail --silent --show-error --retry 2 --max-time 15 \
+              "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.$ext" -o "build/leaflet-test.$ext"
+          done
+          echo "5819285cec137b229c94e1ee5ad73e8b6b84345a4367d60f75fe477fe0fb7b03  build/leaflet-test.js" | sha256sum --check
+          echo "90b693d86392a4779c861b28cf307e7e59c3fb35328c4d8b95f58f814d38c722  build/leaflet-test.css" | sha256sum --check
+          python .github/scripts/check-map.py build/examples/via-geo/mapas/mapa.html
+
+      - name: Archive the station comparison and maps
+        uses: actions/upload-artifact@v4
+        with:
+          name: copacabana-${{ github.sha }}
+          path: build/examples/copacabana/
+          if-no-files-found: error

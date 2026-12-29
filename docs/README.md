@@ -10,6 +10,7 @@ objetivo.
 | Nunca usei o projeto ou o terminal | [Primeiros passos](PRIMEIROS_PASSOS.md) |
 | Quero preparar meus próprios dados | [Formatos de entrada](FORMATOS_DE_ENTRADA.md) |
 | Quero importar uma via e visualizar seus mapas | [Mapas georreferenciados](MAPAS.md) |
+| Quero simular CO com dados brasileiros | [Um dia em Copacabana](BRASIL.md) |
 | Quero entender o funcionamento geral | [Guia do projeto](GUIA_PROJETO.md) |
 | Quero interpretar métricas e limites | [Validação científica](VALIDACAO_CIENTIFICA.md) |
 | Quero comparar uma simulação com medições de campo | [Experimentos, unidades e dados ausentes](VALIDACAO_CIENTIFICA.md#validação-com-observações-de-campo) |

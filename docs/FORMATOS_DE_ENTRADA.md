@@ -26,12 +26,23 @@ rejeitados. Todos os números devem ser finitos.
 | `emis_fator` | número ou `null`, g m⁻¹ s⁻¹ | opcional; se ausente, `qs × width` |
 | `transecto_x` | número, m | sobre a rodovia e dentro da grade. Com `vertices_m`, seleciona um perfil de X constante na grade |
 | `georreferencia` | objeto opcional | [EPSG, origem, indicação de dados sintéticos e vértices da via](MAPAS.md#configuração-da-grade) |
+| `poluente` | texto opcional | `CO` para monóxido de carbono ou `OTHER` por padrão |
+| `meteorologia` | objeto | obrigatório para `georreferencia.sintetico` igual a `false` |
+| `meteorologia.estacao` | inteiro de 1 a 99999999 | código numérico ONSITE, igual ao `OS_ID` no SFC |
+| `meteorologia.ano` | inteiro de 1900 a 2099 | ano civil de todos os registros do SFC |
+| `meteorologia.altitude_base_m` | número, m | cota da base do perfil (`PROFBASE`), distinta da altura do sensor |
 | `periodos_esperados` | inteiro | maior que zero e igual ao número de horas meteorológicas |
 | `grid.xini`, `grid.yini` | número, m | origem da grade |
 | `grid.xn`, `grid.yn` | inteiro | pelo menos 2; produto máximo 1.000.000 |
 | `grid.xdelta`, `grid.ydelta` | número, m | maior que zero |
 
-Exemplo mínimo funcional:
+Sem o bloco meteorológico, os controles preservam os padrões históricos de
+estação 99999, ano 1988 e base a 10 m. Para um caso como o de
+[Copacabana](BRASIL.md), acrescente `"poluente": "CO"` e
+`"meteorologia": {"estacao": 1, "ano": 2013, "altitude_base_m": 0}` à raiz.
+Ao trocar o período, prepare também os arquivos meteorológicos correspondentes.
+
+Exemplo mínimo funcional
 
 ```json
 {
@@ -63,7 +74,7 @@ python3 scripts/gerar_caso.py caminho/config.json
 
 ## 2. `ONSITE.MET` do AERMET
 
-O caso do projeto usa formato `FREE`, três linhas por hora e três níveis de
+O caso canônico usa formato `FREE`, três linhas por hora e três níveis de
 torre. A ordem é fixada por `ONSITE_S1.INP`:
 
 ```text
@@ -83,6 +94,11 @@ linha 3:                     HT03 SA03 SW03 TT03 WD03 WS03
 | `WSnn` | m/s | velocidade do vento |
 | `MHGT` | m | altura de mistura observada |
 | `TSKC` | décimos | cobertura total de nuvens |
+| `PRES` | décimos de hPa | pressão da estação no exemplo de Copacabana |
+
+O [caso brasileiro](BRASIL.md) usa uma linha por hora e um nível, na ordem
+`OSDY OSMO OSYR OSHR HT01 TT01 WD01 WS01 MHGT TSKC PRES`.
+Nesse caso `MHGT` é uma aproximação calculada a partir da reanálise ERA5.
 
 O período de `ONSITE.MET`, `XDATES` nos controles AERMET e
 `periodos_esperados` devem ser consistentes. Dados ausentes precisam usar os
