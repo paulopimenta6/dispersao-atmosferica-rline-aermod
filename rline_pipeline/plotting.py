@@ -22,6 +22,7 @@ from .analysis import DEFAULT_COORDINATE_TOLERANCE, calculate_metrics, load_case
 from .config import CaseConfig
 from .errors import PipelineValidationError
 from .provenance import RUN_MANIFEST, case_variant, sha256_file, verify_run_manifest
+from .spatial import MAP_FILES, road_distances
 
 
 def concentration_pivot(frame: pd.DataFrame, value_column: str = "conc") -> pd.DataFrame:
@@ -54,10 +55,7 @@ def select_transect(
     target = config.transecto_x if requested_x is None else requested_x
     if not np.isfinite(target):
         raise PipelineValidationError("coordenada do transecto deve ser finita")
-    grid_start = config.grid.xini
-    grid_end = config.grid.xmax
-    valid_start = max(0.0, grid_start)
-    valid_end = min(config.comprimento, grid_end)
+    valid_start, valid_end = config.transect_limits
     if not valid_start <= target <= valid_end:
         raise PipelineValidationError(
             f"transecto {target:g} fora da intersecao rodovia/grade "
@@ -95,17 +93,22 @@ def receptor_table(merged: pd.DataFrame, config: CaseConfig) -> pd.DataFrame:
         "X": "x_m", "Y": "y_m", "conc": "aermod_ug_m3", "C": "rline_ug_m3",
         "ratio": "razao_aermod_rline",
     }).sort_values(["y_m", "x_m"])
-    dx = table.x_m - table.x_m.clip(0, config.comprimento)
-    dy = table.y_m - config.y_rodovia
-    table["distancia_ao_segmento_m"] = np.hypot(dx, dy)
-    table["sobre_pista"] = (dx == 0) & (dy.abs() <= config.width / 2)
+    distance, projected = road_distances(config, table.x_m, table.y_m)
+    table["distancia_ao_segmento_m"] = distance
+    table["sobre_pista"] = projected <= config.width / 2
+    ref = config.georreferencia
+    if ref:
+        table["leste_m"] = table.x_m + ref.origem_x_m
+        table["norte_m"] = table.y_m + ref.origem_y_m
+        table["epsg"] = ref.epsg
     table["periodo_horas"] = config.periodos_esperados
     table["diferenca_aermod_menos_rline_ug_m3"] = table.aermod_ug_m3 - table.rline_ug_m3
     return table
 
 
 def _mark_road(axis, xs: np.ndarray, ys: np.ndarray, config: CaseConfig) -> None:
-    on_road = (xs >= 0) & (xs <= config.comprimento) & (abs(ys-config.y_rodovia) <= config.width/2)
+    _, projected = road_distances(config, xs, ys)
+    on_road = projected <= config.width/2
     axis.scatter(xs[on_road], ys[on_road], facecolors="none", edgecolors="white",
                  s=12, linewidths=0.6, label="Receptor sobre a pista", zorder=4)
 
@@ -126,6 +129,38 @@ def _save_figure(figure: plt.Figure, destination: Path) -> None:
         os.replace(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def render_field_plot(directory: Path, experiments: dict, output_path: Path) -> None:
+    """Traça os pares incluídos nos CSVs, na unidade de cada campanha."""
+    figure, axes = plt.subplots(1, len(experiments), squeeze=False, figsize=(13, 5.4))
+    figure.subplots_adjust(left=0.075, right=0.985, bottom=0.22, top=0.79, wspace=0.34)
+    try:
+        for axis, (name, record) in zip(axes[0], experiments.items(), strict=True):
+            frame = pd.read_csv(directory / f"{name}.csv")
+            pairs = frame.loc[frame["incluido"], ["observado", "modelado"]]
+            unit = record["unit"]
+            title = "CALTRANS" if name == "caltrans" else name.replace("-", " ").title()
+            axis.set_title(f"{title} · {record['species']}\n{len(pairs)}/{len(frame)} pares incluídos")
+            axis.set(ylabel=f"Modelado ({unit})", aspect="equal")
+            axis.grid(alpha=0.25)
+            if pairs.empty:
+                axis.text(0.5, 0.5, "Sem pares incluídos", ha="center", transform=axis.transAxes)
+            else:
+                upper = float(pairs.to_numpy().max()) or 1.0
+                limits = (-0.025 * upper, 1.05 * upper)
+                axis.plot([0, limits[1]], [0, limits[1]], "k--", linewidth=0.9, label="1:1")
+                axis.scatter(pairs.observado, pairs.modelado, s=11, alpha=0.45)
+                axis.set(xlim=limits, ylim=limits)
+                axis.legend(loc="lower right", fontsize=8)
+            axis.set_xlabel(
+                f"Observado ({unit})\nViés {metric_text(record['mean_bias'])} {unit}"
+                f"\nErro absoluto médio {metric_text(record['mean_absolute_error'])} {unit}"
+            )
+        figure.suptitle("Medições de campo e RLINE · viés = modelado − observado")
+        _save_figure(figure, output_path)
+    finally:
+        plt.close(figure)
 
 
 def render_concentration_plot(
@@ -159,8 +194,7 @@ def render_concentration_plot(
         colorbar.set_ticks([0])
     _mark_road(axes[0], mesh_x, mesh_y, config)
     axes[0].plot(
-        [0.0, config.comprimento],
-        [config.y_rodovia, config.y_rodovia],
+        *zip(*config.road_vertices),
         color="cyan",
         linewidth=3,
         label="Rodovia",
@@ -197,16 +231,14 @@ def render_concentration_plot(
         color="royalblue",
         label=f"RLINE (media {config.periodos_esperados} h)",
     )
-    axes[1].axvline(
-        config.y_rodovia,
-        color="black",
-        linestyle="--",
-        linewidth=0.8,
-        label=f"Eixo da rodovia Y={config.y_rodovia:g} m",
-    )
-    axes[1].set_xlabel("Y transversal (m)")
+    if not (config.georreferencia and config.georreferencia.vertices_m):
+        axes[1].axvline(
+            config.y_rodovia, color="black", linestyle="--", linewidth=0.8,
+            label=f"Eixo da rodovia Y={config.y_rodovia:g} m",
+        )
+    axes[1].set_xlabel("Y (m)")
     axes[1].set_ylabel("Concentracao (ug/m3)")
-    axes[1].set_title(f"Transecto perpendicular em X={selected_x:g} m")
+    axes[1].set_title(f"Perfil em X={selected_x:g} m")
     axes[1].grid(alpha=0.3)
     axes[1].legend()
 
@@ -226,48 +258,56 @@ def render_comparison_plot(
     *,
     transect_x: float | None = None,
 ) -> Path:
-    """Gera transecto, scatter log-log e razao AERMOD/RLINE."""
+    """Compara diferenças na grade, concordância em log e razões no transecto."""
 
     metrics = calculate_metrics(merged, config)
     selected_x, transect = select_transect(merged, config, transect_x)
     ordered = merged.sort_values(["Y", "X"], kind="stable")
 
     figure, axes = plt.subplots(1, 3, figsize=(15, 4.6))
-    axes[0].plot(transect["Y"], transect["conc"], "-o", markersize=3, label="AERMOD (PERIOD)")
-    axes[0].plot(
-        transect["Y"],
-        transect["C"],
-        "-s",
-        markersize=3,
-        label=f"RLINE (media {config.periodos_esperados} h)",
-    )
-    axes[0].axvline(config.y_rodovia, color="black", linestyle="--", linewidth=0.8)
-    axes[0].set_xlabel(f"Y transversal (m), X={selected_x:g} m")
-    axes[0].set_ylabel("Concentracao (ug/m3)")
-    axes[0].set_title(f"Transecto em X={selected_x:g} m")
-    axes[0].legend()
-    axes[0].grid(alpha=0.3)
+    delta = concentration_pivot(ordered.assign(delta=ordered.conc - ordered.C), "delta")
+    limit = float(np.abs(delta.to_numpy()).max())
+    scale = limit or 1.0
+    mesh = axes[0].pcolormesh(delta.columns, delta.index, delta.to_numpy(), shading="nearest",
+                              cmap="RdBu_r", vmin=-scale, vmax=scale)
+    colorbar = figure.colorbar(mesh, ax=axes[0], orientation="horizontal", pad=0.2)
+    colorbar.set_label("AERMOD − RLINE (µg/m³)")
+    if limit == 0:
+        colorbar.set_ticks([0])
+    else:
+        colorbar.formatter.set_powerlimits((-3, 3))
+    axes[0].autoscale_view()
+    axes[0].set_autoscale_on(False)
+    axes[0].plot(*zip(*config.road_vertices),
+                 color="black", linestyle="--", linewidth=0.8, label="Eixo da rodovia")
+    axes[0].set(xlabel="X (m)", ylabel="Y (m)", title="Diferença por receptor", aspect="equal")
+    axes[0].legend(fontsize=8)
 
     positive = ordered.loc[(ordered.C > 0) & (ordered.conc > 0), ["C", "conc"]]
     if positive.empty:
         axes[1].text(0.5, 0.5, "Sem pares positivos", ha="center", transform=axes[1].transAxes)
     else:
         axes[1].loglog(positive.C, positive.conc, ".", markersize=4, alpha=0.6)
-        limits = [positive.min().min(), positive.max().max()]
-        axes[1].plot(limits, limits, "k--", linewidth=0.8, label="1:1")
-        axes[1].legend()
-    axes[1].set_xlabel("RLINE standalone (ug/m3)")
-    axes[1].set_ylabel("AERMOD RLINE (ug/m3)")
+        xmin, xmax = axes[1].get_xlim()
+        ymin, ymax = axes[1].get_ylim()
+        limits = np.array([min(xmin, ymin), max(xmax, ymax)])
+        axes[1].set(xlim=limits, ylim=limits, aspect="equal")
+        for factor, label, style in ((0.5, "½×", ":"), (1, "1×", "--"), (2, "2×", ":")):
+            axes[1].plot(limits, limits * factor, color="black", linestyle=style,
+                         linewidth=0.9, label=label)
+        axes[1].legend(fontsize=8)
+    axes[1].set_xlabel("RLINE standalone (µg/m³)")
+    axes[1].set_ylabel("AERMOD RLINE (µg/m³)")
     axes[1].set_title(
-        f"Log-log ({len(positive)}/{len(ordered)} pares positivos)\n"
-        f"R² global={metric_text(metrics['r2_global'])}, "
-        f"trecho={metric_text(metrics['r2_trecho'])}"
+        f"FAC2 = {metric_text(metrics['fac2'])} · {len(positive)}/{len(ordered)} pares positivos\n"
+        f"r² de Pearson em log₁₀ · global {metric_text(metrics['r2_global'])}"
+        f" · trecho {metric_text(metrics['r2_trecho'])}", fontsize=10
     )
     axes[1].grid(alpha=0.3, which="both")
 
     axes[2].plot(transect["Y"], transect["ratio"], "-o", markersize=4, label=f"X={selected_x:g} m")
     axes[2].axhline(1.0, color="black", linestyle="--", linewidth=0.8)
-    axes[2].set_xlabel("Y transversal (m)")
+    axes[2].set_xlabel("Y (m)")
     axes[2].set_ylabel("Razao AERMOD / RLINE")
     axes[2].set_title("Razao de concentracoes")
     axes[2].legend()
@@ -327,6 +367,15 @@ def write_case_tables(
     table = receptor_table(merged, config)
     table.to_csv(output / "receptores.csv", index=False)
     lines = [f"RLINE: {variant}", f"Média de {config.periodos_esperados} h (µg/m³)"]
+    difference = table["diferenca_aermod_menos_rline_ug_m3"]
+    lines.extend(["Diferenças AERMOD − RLINE por localização (µg/m³)",
+                  "Localização | Receptores | Diferença média | Erro absoluto médio"])
+    for label, values in (("Grade inteira", difference),
+                          ("Sobre a pista", difference[table.sobre_pista]),
+                          ("Fora da pista", difference[~table.sobre_pista])):
+        mean = metric_text(values.mean() if len(values) else None)
+        mae = metric_text(values.abs().mean() if len(values) else None)
+        lines.append(f"{label} | {len(values)} | {mean} | {mae}")
     for model in ["aermod", "rline"]:
         peak = table.loc[table[f"{model}_ug_m3"].idxmax()]
         lines.append(f"Pico {model.upper()} em X={peak.x_m:g} m, Y={peak.y_m:g} m")
@@ -357,7 +406,7 @@ def process_case(
     """Valida o caso inteiro e somente entao gera graficos e resumo."""
 
     directory = Path(case_dir)
-    config, aermod, _rline, _period, merged = load_case_results(directory)
+    config, aermod, rline, _period, merged = load_case_results(directory)
     metrics = calculate_metrics(merged, config)
     graphics = Path(output_dir) if output_dir is not None else directory / "graficos"
     summary = Path(summary_path) if summary_path is not None else directory / "resumo.txt"
@@ -388,6 +437,11 @@ def process_case(
             (staging / "resumo.txt", summary),
             (staging / "receptores.csv", summary.parent / "receptores.csv"),
         ]
+        if config.georreferencia:
+            from .maps import export_maps
+
+            export_maps(staging, config, merged, rline, directory / "rodada_rline/ONSITE.SFC")
+            outputs.extend((staging / name, summary.parent / name) for name in MAP_FILES)
         if seal:
             before = seal["files"].copy()
             for source, target in outputs:
@@ -454,8 +508,7 @@ def plot_cases_summary(
             cmap="inferno",
         )
         axis.plot(
-            [0.0, config.comprimento],
-            [config.y_rodovia, config.y_rodovia],
+            *zip(*config.road_vertices),
             color="cyan",
             linewidth=3,
         )

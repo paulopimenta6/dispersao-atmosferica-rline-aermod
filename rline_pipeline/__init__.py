@@ -11,6 +11,7 @@ from .analysis import (
 from .config import (
     SCHEMA_VERSION,
     CaseConfig,
+    GeoReference,
     GridConfig,
     decimal_grid_axes,
     generate_grid,
@@ -33,6 +34,7 @@ __all__ = [
     "DEFAULT_COORDINATE_TOLERANCE",
     "SCHEMA_VERSION",
     "CaseConfig",
+    "GeoReference",
     "ConfigValidationError",
     "GridConfig",
     "PipelineValidationError",

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 import shutil
 import numpy as np
@@ -139,6 +140,39 @@ def test_real_plots_are_written_only_to_tmp(tmp_path: Path, real_results: dict[s
 
     assert concentration.stat().st_size > 0
     assert comparison.stat().st_size > 0
+
+
+def test_signed_map_and_summary_use_the_same_receptors(tmp_path, monkeypatch):
+    from rline_pipeline import plotting
+
+    config = replace(REFERENCE_CONFIG, grid=replace(REFERENCE_CONFIG.grid, xn=2, yn=2, yini=0))
+    merged = pd.DataFrame({"X": [0, 40, 0, 40], "Y": [0, 0, 20, 20],
+                           "conc": [0, 1, 5, 1], "C": [0, 4, 1, 1]})
+    merged["ratio"] = merged.conc / merged.C
+    metrics = calculate_metrics(merged, config)
+    plotting.write_case_tables(CANONICAL_CASE, tmp_path, config, merged, metrics, "teste")
+    summary = (tmp_path / "resumo.txt").read_text()
+    assert "Grade inteira | 4 | 0.250 | 1.750" in summary
+    assert "Sobre a pista | 2 | -1.500 | 1.500" in summary
+    assert "Fora da pista | 2 | 2.000 | 2.000" in summary
+
+    def check_figure(figure, _destination):
+        delta_map, scatter = figure.axes[:2]
+        mesh = delta_map.collections[0]
+        assert mesh.get_clim() == (-4, 4)
+        assert delta_map.get_xlim()[0] <= 0 < 40 <= delta_map.get_xlim()[1]
+        assert delta_map.get_ylim()[0] <= 0 < 20 <= delta_map.get_ylim()[1]
+        np.testing.assert_array_equal(mesh.get_array().reshape(2, 2), [[0, -3], [4, 0]])
+        guides = [line for line in scatter.lines if line.get_label() in {"½×", "1×", "2×"}]
+        assert len(guides) == 3
+        for line, factor in zip(guides, (0.5, 1, 2), strict=True):
+            np.testing.assert_allclose(line.get_ydata(), factor * line.get_xdata())
+
+    monkeypatch.setattr(plotting, "_save_figure", check_figure)
+    render_comparison_plot(merged, config, tmp_path / "compare.png", transect_x=0)
+    plotting.write_case_tables(CANONICAL_CASE, tmp_path, replace(config, y_rodovia=200),
+                               merged, metrics, "teste")
+    assert "Sobre a pista | 0 | indisponível | indisponível" in (tmp_path / "resumo.txt").read_text()
 
 
 @pytest.mark.parametrize("values", ["zero", "constant", "two-positive"])

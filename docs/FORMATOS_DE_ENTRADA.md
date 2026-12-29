@@ -24,7 +24,8 @@ rejeitados. Todos os números devem ser finitos.
 | `qs` | número, g s⁻¹ m⁻² | maior que zero; usado por `SRCPARAM` |
 | `width` | número, m | maior que zero |
 | `emis_fator` | número ou `null`, g m⁻¹ s⁻¹ | opcional; se ausente, `qs × width` |
-| `transecto_x` | número, m | sobre a rodovia e dentro da grade |
+| `transecto_x` | número, m | sobre a rodovia e dentro da grade. Com `vertices_m`, seleciona um perfil de X constante na grade |
+| `georreferencia` | objeto opcional | [EPSG, origem, indicação de dados sintéticos e vértices da via](MAPAS.md#configuração-da-grade) |
 | `periodos_esperados` | inteiro | maior que zero e igual ao número de horas meteorológicas |
 | `grid.xini`, `grid.yini` | número, m | origem da grade |
 | `grid.xn`, `grid.yn` | inteiro | pelo menos 2; produto máximo 1.000.000 |

@@ -9,6 +9,7 @@ import pandas as pd
 
 from ._io import publish_file_set
 from .errors import PipelineValidationError
+from .plotting import render_field_plot
 from .provenance import sha256_file
 
 
@@ -185,6 +186,7 @@ def export_field_comparisons(data_root: Path, output: Path) -> dict:
                 },
             }
             frame.to_csv(staging / f"{name}.csv", index=False)
+        render_field_plot(staging, report["experiments"], staging / "campo.png")
         (staging / "campo.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
             encoding="utf-8",

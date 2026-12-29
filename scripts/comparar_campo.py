@@ -21,6 +21,7 @@ def main() -> None:
     for name, record in report["experiments"].items():
         print(f"{name}: {record['paired']}/{record['rows']} pares incluídos ({record['unit']})")
     print(args.output / "campo.json")
+    print(args.output / "campo.png")
 
 
 if __name__ == "__main__":

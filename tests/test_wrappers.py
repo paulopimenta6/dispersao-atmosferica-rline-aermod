@@ -85,6 +85,38 @@ def manifests(run_directory: Path, component: str) -> list[Path]:
 
 
 class WrapperTests(unittest.TestCase):
+    def test_disabling_daily_output_is_transactional(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            case = root / "case"
+            prepare_rline_directory(case)
+            control = case / "Line_Source_Inputs.txt"
+            prefix = control.read_text().replace("Numerical.csv", "Numerical.CSV") + "'T'\n"
+            control.write_text(prefix + "'Y'\n")
+            hourly = case / "Output_Road_Numerical.CSV"
+            daily = case / "Output_Road_Numerical_DailyAve.CSV"
+            unrelated = case / "Output_Road_Numerical.CSV_DailyAve.csv"
+            unrelated.write_text("keep")
+            fake = root / "fake"
+            daily_csv = VALID_RLINE_OUTPUT.replace("Hour,", "# Hours,")
+            write_executable(fake, f"cat > {hourly.name} <<'END'\n{VALID_RLINE_OUTPUT}END\n"
+                             f"cat > {daily.name} <<'END'\n{daily_csv}END\n")
+            first = run_script(RUN_RLINE, str(case), str(fake))
+            self.assertEqual(first.returncode, 0, first.stderr)
+            control.write_text(prefix + "'N'\n")
+            new_hourly = VALID_RLINE_OUTPUT.replace("0.0, 1.0,", "0.0, 2.0,")
+            write_executable(fake, f"cat > {hourly.name} <<'END'\n{new_hourly}END\n")
+
+            failed = run_script(RUN_RLINE, str(case), str(fake),
+                                extra_env={"RUN_MANIFEST_WRITER": str(root / "missing.py")})
+            self.assertEqual(failed.returncode, 70, failed.stderr)
+            self.assertEqual((hourly.read_text(), daily.read_text()), (VALID_RLINE_OUTPUT, daily_csv))
+            success = run_script(RUN_RLINE, str(case), str(fake))
+            self.assertEqual(success.returncode, 0, success.stderr)
+            self.assertEqual(hourly.read_text(), new_hourly)
+            self.assertFalse(daily.exists())
+            self.assertEqual(unrelated.read_text(), "keep")
+
     def test_requested_daily_output_is_required_before_publication(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

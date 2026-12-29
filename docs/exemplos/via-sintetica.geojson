@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"nome": "Via fictícia para demonstração"},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[-46.635, -23.550], [-46.6343, -23.5498], [-46.6337, -23.5502]]
+      }
+    }
+  ]
+}

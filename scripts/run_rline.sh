@@ -63,6 +63,14 @@ append_output_relative() {
     OUTPUT_RELS+=("$candidate")
 }
 
+daily_output_relative() {
+    # Fortran inserts the marker before the last four bytes of the output name.
+    local LC_ALL=C name="$1"
+    if (( ${#name} >= 5 )); then
+        printf '%s_DailyAve%s' "${name%????}" "${name: -4}"
+    fi
+}
+
 PIPELINE_DIR="${PIPELINE_CASE_DIR:-$RAIZ/Caso_Pipeline}"
 DIR_RLINE_ARG="${1:-${DIR_RODADA_RLINE:-$PIPELINE_DIR/rodada_rline}}"
 BIN_RLINE_ARG="${2:-${BIN_RLINE:-$RAIZ/build/rline-patched/RLINEv1_2_patched.x}}"
@@ -133,12 +141,12 @@ if ! copy_tree_without_runtime "$DIR_RLINE_ABS" "$WORK_DIR"; then
 fi
 rm -f -- "$WORK_DIR"/Output_*_Numerical*.csv
 rm -f -- "$WORK_DIR/$OUTPUT_REL"
-if [[ "$OUTPUT_REL" == *.csv ]]; then
-    DAILY_REL="${OUTPUT_REL%.csv}_DailyAve.csv"
-else
-    DAILY_REL="${OUTPUT_REL}_DailyAve.csv"
+DAILY_REL="$(daily_output_relative "$OUTPUT_REL")"
+if [[ -n "$DAILY_REL" ]]; then
+    rm -f -- "$WORK_DIR/$DAILY_REL"
+elif [[ "${RLINE_QUOTED_VALUES[5]:-}" == [Yy] ]]; then
+    run_fail 65 "ERRO: o nome da saída RLINE precisa ter pelo menos 5 caracteres para gerar a média diária"
 fi
-rm -f -- "$WORK_DIR/$DAILY_REL"
 
 STAGED_SOURCE_NAME="wrapper_source_input.txt"
 STAGED_RECEPTOR_NAME="wrapper_receptor_input.txt"
@@ -165,14 +173,16 @@ if ! require_file_contains "$WORK_DIR/$OUTPUT_REL" 'Julian_Day|X-Coordinate'; th
 fi
 if PYTHONPATH="$RAIZ" python3 - "$WORK_DIR/$OUTPUT_REL" \
     "$WORK_DIR/$STAGED_RECEPTOR_NAME" "$WORK_DIR/$STAGED_MET_NAME" \
-    "${RLINE_QUOTED_VALUES[5]:-N}" "$WORK_DIR/$DAILY_REL" <<'PY'
+    "${RLINE_QUOTED_VALUES[5]:-N}" "${DAILY_REL:+$WORK_DIR/$DAILY_REL}" <<'PY'
 import sys
 from pathlib import Path
 
 from rline_pipeline import validate_rline_output
 
-daily = Path(sys.argv[5])
-validate_rline_output(*sys.argv[1:4], daily_output=daily if sys.argv[4].upper() == "Y" or daily.exists() else None)
+daily = Path(sys.argv[5]) if sys.argv[5] else None
+if daily is not None and sys.argv[4].upper() != "Y" and not daily.exists():
+    daily = None
+validate_rline_output(*sys.argv[1:4], daily_output=daily)
 PY
 then
     :
@@ -183,7 +193,7 @@ fi
 
 OUTPUT_RELS=()
 append_output_relative "$OUTPUT_REL"
-if [[ -s "$WORK_DIR/$DAILY_REL" ]]; then
+if [[ -n "$DAILY_REL" && -s "$WORK_DIR/$DAILY_REL" ]]; then
     append_output_relative "$DAILY_REL"
 fi
 restore_nullglob=0
@@ -218,6 +228,15 @@ if publish_files "$WORK_DIR" "$DIR_RLINE_ABS" "${PUBLISH_RELS[@]}"; then
 else
     publish_status=$?
     run_fail "$publish_status" "ERRO: falha ao publicar outputs validados do RLINE"
+fi
+if [[ "${RLINE_QUOTED_VALUES[5]:-}" == [Nn] && -n "$DAILY_REL" && ! -e "$WORK_DIR/$DAILY_REL" ]]; then
+    for input in "$SOURCE_ABS" "$RECEPTOR_ABS" "$MET_INPUT_ABS" "$MET_ABS"; do
+        if [[ "$DIR_RLINE_ABS/$DAILY_REL" -ef "$input" ]]; then
+            run_fail 65 "ERRO: saida diaria obsoleta coincide com um input: $input"
+        fi
+    done
+    retire_published_file "$DIR_RLINE_ABS" "$DAILY_REL" ||
+        run_fail "$?" "ERRO: falha ao retirar saida diaria obsoleta: $DAILY_REL"
 fi
 
 FINAL_OUTPUTS=()

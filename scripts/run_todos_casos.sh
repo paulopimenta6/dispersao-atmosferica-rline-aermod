@@ -239,6 +239,11 @@ for ((case_index = 0; case_index < ${#CASE_DIRS[@]}; case_index++)); do
         "$case_name/receptores.csv"
         "$case_name/rodada-manifest.json"
     )
+    for map_file in "$case_dir"/mapas/*; do
+        [[ -f "$map_file" ]] || continue
+        CASE_PUBLISH+=("$case_name/mapas/${map_file##*/}")
+        FINAL_OUTPUTS+=("$destination_case_dir/mapas/${map_file##*/}")
+    done
     restore_nullglob=0
     if shopt -q nullglob; then
         :
@@ -265,6 +270,10 @@ else
     publish_status=$?
     run_fail "$publish_status" "ERRO: falha ao publicar o conjunto validado de casos"
 fi
+for case_dir in "${CASE_DIRS[@]}"; do
+    retire_previous_maps "$case_dir" "$CASES_DIR_ABS/${case_dir##*/}" ||
+        run_fail "$?" "ERRO: mapas obsoletos"
+done
 run_set_outputs "${FINAL_OUTPUTS[@]}"
 run_log "=== TODOS OS CASOS REGENERADOS, PROCESSADOS E VALIDADOS ==="
 run_log ">>> Log exclusivo: $RUN_LOG"

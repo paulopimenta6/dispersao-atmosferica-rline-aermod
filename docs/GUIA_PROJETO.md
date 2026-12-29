@@ -113,15 +113,23 @@ RUN_FULL_PIPELINE=1 bash .github/scripts/run-scientific-regression.sh
 - `Output_Road_Numerical_DailyAve.csv` reúne as médias diárias. A validação
   recalcula o número de horas e a média para cada ano, dia, receptor e grupo.
   A tolerância relativa de 0,001% acomoda o arredondamento dos dois arquivos.
+  Ao desativar a média diária no `run_rline.sh` isolado, uma publicação
+  bem-sucedida retira o CSV diário anterior associado à mesma saída horária.
 - `receptores.csv` traz uma linha por receptor com a média do período,
   diferença, razão, posição em metros e indicação de receptor sobre a pista.
+  Casos com `georreferencia` incluem também leste, norte e EPSG.
+- `mapas/` contém o [atlas, o HTML e as camadas para QGIS](MAPAS.md).
+  O pós-processamento de casos geográficos inclui esses arquivos no manifesto
+  da rodada, tanto na execução individual quanto no lote.
 - `rodada-manifest.json` reúne os hashes dos controles, meteorologia, resultados,
   tabelas e gráficos do caso. Os caminhos relativos permitem verificar uma cópia.
   Para o pipeline canônico use o layout padrão com as subpastas sob `Caso_Pipeline`.
   Execute `python scripts/teste_casos.py --exigir-manifesto Caso_Pipeline` para
   conferir uma rodada canônica nova. O comando também aceita o caminho da cópia.
   Quando as pastas de saída são distribuídas, consulte os manifests em `logs/`.
-- `resumo.txt` e `graficos/`: pós-processamento de uma rodada completa.
+- `resumo.txt` compara a grade inteira, os receptores sobre a pista e os
+  receptores fora dela. Cada linha informa a contagem de receptores, a média
+  das diferenças AERMOD − RLINE e o erro absoluto médio em µg/m³.
 - `build/reports/quality-summary.json`: contrato do painel; valores ausentes
   permanecem `null`, acompanhados da limitação correspondente.
 - `build/reports/campo/` recebe a comparação com medições dos três experimentos

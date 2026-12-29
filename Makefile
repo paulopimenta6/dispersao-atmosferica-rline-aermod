@@ -6,7 +6,7 @@ SHELL := /bin/bash
 	rline-provenance-check aermet-provenance-check aermod-provenance-check \
 	model-provenance-check clean clean-aermet clean-aermod \
 	clean-rline-original rline-clean test test-rline quality \
-	scientific-regression quality-report field-report example-data doctor docs-check
+	scientific-regression quality-report field-report geo-example example-data doctor docs-check
 
 PYTHON ?= python3
 BUILD_DIR := build
@@ -138,6 +138,10 @@ quality-report:
 
 field-report:
 	$(PYTHON) scripts/comparar_campo.py
+
+geo-example:
+	$(PYTHON) scripts/mapas.py exportar casos/caso1_referencia \
+		--epsg 31983 --origem 333000 7395000 --saida build/reports/exemplo-geo
 
 example-data:
 	$(PYTHON) scripts/gerar_dados_exemplo.py

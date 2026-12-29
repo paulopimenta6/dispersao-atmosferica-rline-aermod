@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .errors import PipelineValidationError
+from .spatial import MAP_FILES
 
 BASELINE_MANIFEST_FILENAME = "baseline-manifest.json"
 RUN_MANIFEST = "rodada-manifest.json"
@@ -69,9 +70,12 @@ def write_run_seal(directory: Path, binary: Path, *, canonical: bool = False) ->
     from ._io import atomic_write_text
 
     required = _RUN_FILES | (_CANONICAL_MET if canonical else {"config.json"})
+    geographic = not canonical and (directory / "mapas/metadados.json").is_file()
+    if geographic:
+        required.update(MAP_FILES)
     record = {
         "schema_version": 1,
-        "layout": "canonical" if canonical else "case",
+        "layout": "canonical" if canonical else "geographic" if geographic else "case",
         "rline_variant": binary_variant(binary),
         "files": {name: sha256_file(directory / name) for name in sorted(required)},
     }
@@ -86,11 +90,13 @@ def verify_run_manifest(directory: Path) -> dict[str, Any]:
     if (
         not isinstance(record, dict)
         or record.get("schema_version") != 1
-        or record.get("layout") not in ("case", "canonical")
+        or record.get("layout") not in ("case", "canonical", "geographic")
         or not isinstance(record.get("rline_variant"), str)
     ):
         raise PipelineValidationError(f"{RUN_MANIFEST}: formato invalido")
     required = _RUN_FILES | (_CANONICAL_MET if record["layout"] == "canonical" else {"config.json"})
+    if record["layout"] == "geographic":
+        required.update(MAP_FILES)
     files = record.get("files")
     if not isinstance(files, dict) or required != set(files):
         raise PipelineValidationError(

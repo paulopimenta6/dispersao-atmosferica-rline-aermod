@@ -679,6 +679,51 @@ publish_mapped_files() {
     return 0
 }
 
+retire_previous_maps() {
+    local staged="$1" destination="$2" inventory relative
+    if [[ -d "$staged/mapas" || ! -f "$destination/mapas/metadados.json" ]]; then
+        return 0
+    fi
+    inventory="$(PYTHONPATH="$RAIZ" python3 -c 'from rline_pipeline.spatial import MAP_FILES
+print(*MAP_FILES, sep="\n")')" || return 70
+    while IFS= read -r relative; do
+        retire_published_file "$destination" "$relative" || return "$?"
+    done <<< "$inventory"
+}
+
+# Retire an obsolete sibling in the pending publication. Its rename is undone
+# by the same rollback that restores replaced outputs if the manifest fails.
+retire_published_file() {
+    local destination="$1" relative="$2"
+    local target="$destination/$relative" parent backup
+    [[ -n "$RUN_PUBLISH_DIR" ]] || return 70
+    _safe_relative_path "$relative" || return 64
+    [[ -e "$target" || -L "$target" ]] || return 0
+    [[ -f "$target" && ! -L "$target" ]] || return 65
+    parent="$(realpath -e -- "$(dirname -- "$target")")" || return 72
+    [[ "$parent/" == "$destination/"* ]] || return 64
+
+    _enter_run_critical_section
+    if ! backup="$(mktemp -- "$parent/.${target##*/}.backup.${RUN_ID}.XXXXXX")"; then
+        _leave_run_critical_section
+        return 73
+    fi
+    if ! mv -fT -- "$target" "$backup"; then
+        rm -f -- "$backup"
+        _leave_run_critical_section
+        return 73
+    fi
+    RUN_PUBLISH_TARGETS+=("$target")
+    RUN_PUBLISH_BACKUPS+=("$backup")
+    RUN_PUBLISH_STAGED+=("")
+    RUN_PUBLISH_INSTALLED=$((RUN_PUBLISH_INSTALLED + 1))
+    if ! sync -f -- "$parent"; then
+        _leave_run_critical_section
+        return 73
+    fi
+    _leave_run_critical_section
+}
+
 _commit_publish() {
     local path
     local cleanup_status=0

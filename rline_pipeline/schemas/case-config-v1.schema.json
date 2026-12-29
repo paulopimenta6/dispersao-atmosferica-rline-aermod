@@ -17,6 +17,24 @@
     "periodos_esperados"
   ],
   "properties": {
+    "georreferencia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epsg", "origem_x_m", "origem_y_m", "sintetico"],
+      "properties": {
+        "epsg": {"type": "integer", "minimum": 1, "maximum": 999999},
+        "origem_x_m": {"type": "number"},
+        "origem_y_m": {"type": "number"},
+        "sintetico": {"type": "boolean"},
+        "vertices_m": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "array", "minItems": 2, "maxItems": 2,
+            "items": {"type": "number"}
+          }
+        }
+      }
+    },
     "schema_version": {
       "const": 1
     },

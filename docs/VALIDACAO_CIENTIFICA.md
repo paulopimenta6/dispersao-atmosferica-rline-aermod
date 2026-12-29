@@ -139,6 +139,11 @@ as fórmulas, os hashes SHA-256 das fontes, as contagens e dois erros descritivo
 O viés é a média de **modelado menos observado**. O erro absoluto médio mede
 o tamanho da diferença na unidade do experimento. Os cálculos usam as saídas
 históricas distribuídas com cada experimento, sem subtrair um fundo adicional.
+O gráfico `campo.png` usa os mesmos pares incluídos nos CSVs. Cada painel
+identifica a unidade da campanha e mostra os zeros em escala linear. Um ponto
+acima da diagonal indica que o RLINE superou a medição naquele intervalo e
+receptor. A diferença média entre os modelos em `resumo.txt` usa a convenção
+AERMOD menos RLINE.
 
 | Experimento | Como os valores são pareados e convertidos | Pares utilizados |
 |---|---|---|

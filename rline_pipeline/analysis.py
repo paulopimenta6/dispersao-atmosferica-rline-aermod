@@ -185,8 +185,13 @@ def _agreement_metrics(frame: pd.DataFrame) -> dict[str, float | int | None]:
 
 
 def road_segment_mask(frame: pd.DataFrame, config: CaseConfig) -> pd.Series:
-    """Seleciona receptores cuja projecao X pertence ao segmento real da rodovia."""
+    """Seleciona receptores com projeção ortogonal sobre algum trecho da via."""
 
+    if config.georreferencia and config.georreferencia.vertices_m:
+        from .spatial import road_distances
+
+        _, projected = road_distances(config, frame.X, frame.Y)
+        return pd.Series(np.isfinite(projected), index=frame.index)
     tolerance = DEFAULT_COORDINATE_TOLERANCE
     return frame["X"].between(-tolerance, config.comprimento + tolerance)
 

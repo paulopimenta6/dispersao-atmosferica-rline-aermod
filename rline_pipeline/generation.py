@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 from pathlib import Path
 import tempfile
 
 from ._io import publish_file_set
 from .config import CaseConfig, decimal_grid_axes, load_case_config
 from .errors import PipelineValidationError
+from .spatial import MAP_FILES
 
 
 def _decimal(value: float) -> Decimal:
@@ -31,6 +33,15 @@ def build_aermod_control(config: CaseConfig, *, title: str | None = None) -> str
 
     grid = config.grid
     titleone = config.nome.upper() if title is None else title
+    vertices = config.road_vertices
+    sources = []
+    for index, (start, end) in enumerate(pairwise(vertices), 1):
+        coordinates = "  ".join(_format_decimal(v) for v in (*start, *end))
+        sources.append(
+            f"   LOCATION   HWY{index}    RLINE  {coordinates}\n"
+            f"   SRCPARAM   HWY{index}   "
+            f"{_format_decimal(config.qs)}  0.0   {_format_decimal(config.width)}\n"
+        )
     return "".join(
         [
             "CO STARTING\n",
@@ -41,12 +52,7 @@ def build_aermod_control(config: CaseConfig, *, title: str | None = None) -> str
             "   RUNORNOT   RUN\n",
             "CO FINISHED\n\n",
             "SO STARTING\n",
-            "   LOCATION   HWY1    RLINE  0.0  "
-            f"{_format_decimal(config.y_rodovia)}  "
-            f"{_format_decimal(config.comprimento)}  "
-            f"{_format_decimal(config.y_rodovia)}\n",
-            "   SRCPARAM   HWY1   "
-            f"{_format_decimal(config.qs)}  0.0   {_format_decimal(config.width)}\n",
+            *sources,
             "   SRCGROUP   ALL\n",
             "SO FINISHED\n\n",
             "RE STARTING\n",
@@ -90,18 +96,22 @@ def build_receptor_file(config: CaseConfig) -> str:
 def build_source_file(config: CaseConfig) -> str:
     """Monta a fonte linear com a geometria e emissao efetivas do caso."""
 
+    vertices = config.road_vertices
+    sources = []
+    for start, end in pairwise(vertices):
+        x0, y0, x1, y1 = map(_format_decimal, (*start, *end))
+        sources.append(
+            f"HWY {x0} {y0} 0.0 {x1} {y1} 0.0 0.0 0.0 1.0 "
+            f"{_format_decimal(_rline_emission(config))} "
+            "0.0 0.0 0.0 0.0 0.0 0.0 0.0\n"
+        )
     return "".join(
         [
             "Source input file\n",
             "Group  X_b    Y_b    Z_b    X_e    Y_e    Z_e  dCL  sigmaz0 "
             "#lanes  Emis  Hw1  dw1  Hw2  dw2 Depth  Wtop  Wbottom\n",
             "----------------------------------------------\n",
-            "HWY 0.0 "
-            f"{_format_decimal(config.y_rodovia)} 0.0 "
-            f"{_format_decimal(config.comprimento)} "
-            f"{_format_decimal(config.y_rodovia)} 0.0 0.0 0.0 1.0 "
-            f"{_format_decimal(_rline_emission(config))} "
-            "0.0 0.0 0.0 0.0 0.0 0.0 0.0\n",
+            *sources,
         ]
     )
 
@@ -164,6 +174,12 @@ def build_line_source_inputs(config: CaseConfig, *, meteorology_path: str = "./O
 def build_metadata(config: CaseConfig) -> str:
     """Monta os metadados textuais sem informacoes variaveis de execucao."""
 
+    reference = config.georreferencia
+    geo = ""
+    if reference:
+        geo = (f"EPSG        : {reference.epsg}\n"
+               f"origem (m)  : {reference.origem_x_m} {reference.origem_y_m}\n"
+               f"sintetico   : {reference.sintetico}\n")
     return "".join(
         [
             f"nome        : {config.nome}\n",
@@ -176,6 +192,7 @@ def build_metadata(config: CaseConfig) -> str:
             f"receptores  : {config.numero_receptores} (grid {config.grid.xn}x{config.grid.yn})\n",
             f"transecto_x : {_format_decimal(config.transecto_x)} m\n",
             f"periodos    : {config.periodos_esperados}\n",
+            geo,
         ]
     )
 
@@ -272,6 +289,8 @@ def _invalidate_derived_results(case_dir: Path) -> None:
         "receptores.csv",
         "rodada-manifest.json",
     )
+    if (case_dir / "mapas/metadados.json").is_file() and not (case_dir / "mapas").is_symlink():
+        patterns += MAP_FILES
     for pattern in patterns:
         for path in case_dir.glob(pattern):
             if path.is_file() or path.is_symlink():
@@ -294,6 +313,10 @@ def generate_case(config_path: str | Path, *, output_dir: str | Path | None = No
 
     generated = generated_case_files(config)
     try:
+        metadata = case_dir / "metadados.txt"
+        geo_changed = (
+            config.georreferencia is not None or (case_dir / "mapas/metadados.json").exists()
+        ) and (not metadata.is_file() or metadata.read_text(encoding="utf-8") != build_metadata(config))
         inputs_changed = any(
             not (case_dir / relative).is_file()
             or _normalise_model_text((case_dir / relative).read_text(encoding="utf-8"))
@@ -312,7 +335,7 @@ def generate_case(config_path: str | Path, *, output_dir: str | Path | None = No
                 staged.parent.mkdir(parents=True, exist_ok=True)
                 staged.write_text(content, encoding="utf-8", newline="\n")
                 mappings.append((staged, case_dir / relative))
-            if inputs_changed:
+            if inputs_changed or geo_changed:
                 _invalidate_derived_results(case_dir)
             publish_file_set(mappings)
     except OSError as error:

@@ -27,6 +27,7 @@ Pense nele como uma pequena equipe:
 |---|---|
 | rodar um exemplo pequeno, sem conhecer o projeto | [Primeiros passos](docs/PRIMEIROS_PASSOS.md) |
 | entender que arquivos devo fornecer | [Formatos de entrada](docs/FORMATOS_DE_ENTRADA.md) |
+| visualizar concentrações sobre ruas e satélite, importar uma via ou abrir no QGIS | [Mapas georreferenciados](docs/MAPAS.md) |
 | entender os resultados e as métricas | [Validação científica](docs/VALIDACAO_CIENTIFICA.md) |
 | conhecer a arquitetura e a execução segura | [Guia do projeto](docs/GUIA_PROJETO.md) |
 | desenvolver ou revisar o código | [Documentação técnica](docs/README.md) |
@@ -123,7 +124,8 @@ rode pipelines completos em um worktree descartável, conforme
 | `make test` | suíte rápida, excluindo testes marcados como científicos |
 | `make quality` | Ruff e sintaxe de todos os scripts Shell rastreados ou não ignorados |
 | `make quality-report` | contrato JSON do painel em `build/reports/quality-summary.json` |
-| `make field-report` | três tabelas de comparação com medições e resumo em `build/reports/campo/` |
+| `make field-report` | três tabelas de comparação com medições, resumo JSON e gráfico `campo.png` em `build/reports/campo/` |
+| `make geo-example` | atlas e mapa interativo da grade sintética com posição ilustrativa em `build/reports/exemplo-geo/mapas/` |
 | `make example-data` | exemplo sintético 24 h e grade 5 x 5 em `build/examples/` |
 | `make scientific-regression` | testes rápidos, casos versionados e regressões EPA em diretórios temporários |
 | `RUN_FULL_PIPELINE=1 make scientific-regression` | acrescenta o pipeline canônico completo e, depois, os quatro casos configurados |

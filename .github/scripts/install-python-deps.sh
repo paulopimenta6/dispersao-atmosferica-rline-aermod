@@ -13,7 +13,7 @@ if [[ -f uv.lock && -f pyproject.toml ]]; then
     locked_requirements="$(mktemp)"
     trap 'rm -f -- "$locked_requirements"' EXIT
     python -m pip install 'uv==0.12.2'
-    uv export --frozen --extra dev --no-emit-project --no-hashes \
+    uv export --frozen --extra dev --extra geo --no-emit-project --no-hashes \
         --output-file "$locked_requirements"
     python -m pip install -r "$locked_requirements"
     python -m pip install --no-deps -e .
@@ -32,7 +32,7 @@ if [[ "$locked_install" != true && -f pyproject.toml ]]; then
     install_target="."
     if python -c \
         "import tomllib; data=tomllib.load(open('pyproject.toml', 'rb')); raise SystemExit('dev' not in data.get('project', {}).get('optional-dependencies', {}))"; then
-        install_target=".[dev]"
+        install_target=".[dev,geo]"
     fi
     python -m pip install -e "$install_target"
     manifest_found=true

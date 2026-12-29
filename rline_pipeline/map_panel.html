@@ -1,0 +1,52 @@
+<style>
+  #atlas {
+    position: absolute; z-index: 1100; left: 18px; top: 18px;
+    box-sizing: border-box; width: min(335px, calc(100vw - 36px));
+    background: #fff; border: 1px solid #ccd6da; border-radius: 12px;
+    box-shadow: 0 4px 18px #112b3926; padding: 18px; color: #173344;
+    font: 14px/1.45 system-ui, sans-serif; max-height: calc(100% - 70px); overflow: auto;
+  }
+  #atlas summary { cursor: pointer; font-size: 19px; font-weight: 700; }
+  #atlas p { margin: 6px 0; }
+  #atlas label { display: block; margin: 13px 0 5px; font-weight: 600; }
+  #atlas select, #atlas button {
+    padding: 7px; border: 1px solid #b3c3c9; color: inherit; background: white;
+    border-radius: 6px; font: inherit; cursor: pointer;
+  }
+  #atlas select, #atlas input { width: 100%; accent-color: #00746e; margin: 0; }
+  #atlas button { background: #086860; color: white; padding-inline: 12px; }
+  #atlas small { display: block; font-size: 12px; color: #496270; }
+  #atlas #bar { height: 12px; margin: 14px 0 4px; border-radius: 3px; }
+  #atlas #values { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  #atlas #reading { margin-top: 12px; border-top: 1px solid #e0e6e9; padding-top: 10px; }
+  #atlas #wind-arrow { display:inline-block; font-size: 20px; color:#086860; }
+  #atlas a { color:#086860; }
+  .leaflet-container { background: #eef2f1; }
+  @media (max-width: 720px) {
+    #atlas { left: 8px; top: auto; bottom: 26px; padding: 11px; max-height: 44vh; }
+    #atlas summary { font-size: 16px; }
+    .leaflet-control-layers { max-height: 32vh; overflow-y: auto; }
+  }
+</style>
+<details id="atlas" open lang="pt-BR">
+  <summary>Dispersão viária</summary>
+  <p id="info">Carregando o mapa. Para consulta sem conexão, abra o <a href="atlas.pdf">atlas em PDF</a>.</p>
+  <div id="tools" hidden>
+    <label for="metric">Variável</label>
+    <select id="metric"></select>
+    <div id="bar"></div>
+    <div id="values"></div>
+    <small id="units"></small>
+    <label for="opacity">Opacidade da grade</label>
+    <input type="range" id="opacity" min="0" max="100" value="77">
+    <section id="time" hidden>
+      <label for="hour" id="period"></label>
+      <input type="range" id="hour" min="0" value="0">
+      <button id="play" type="button">Reproduzir</button>
+      <p><span id="wind-arrow">↑</span> <span id="wind"></span></p>
+    </section>
+    <div id="reading" aria-live="polite"></div>
+    <small id="sample"></small>
+    <p><a href="atlas.pdf">Atlas PDF</a> · <a href="caso.gpkg">QGIS</a> · <a href="superficie_3d.png">Superfície 3D</a></p>
+  </div>
+</details>

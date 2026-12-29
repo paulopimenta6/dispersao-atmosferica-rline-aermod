@@ -43,9 +43,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("  - controles_aermod/RLINE_TEST.INP")
     print("  - rodada_rline/{Source_Road,Receptor_Road,Line_Source_Inputs}.txt")
     print(f"  - {config.numero_receptores} receptores (grid {config.grid.xn}x{config.grid.yn})")
-    print(
-        f"  - rodovia (0, {config.y_rodovia:g})..({config.comprimento:g}, {config.y_rodovia:g}) m"
-    )
+    print(f"  - rodovia {config.inicio_rodovia}..{config.fim_rodovia} m, "
+          f"{len(config.road_vertices)-1} trecho(s)")
     print(f"  - Emis RLINE = {config.emissao_rline:g} g/m/s")
     return 0
 

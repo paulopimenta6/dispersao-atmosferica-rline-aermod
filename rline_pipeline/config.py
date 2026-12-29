@@ -44,6 +44,17 @@ class GridConfig:
 
 
 @dataclass(frozen=True)
+class GeoReference:
+    """Origem projetada de (0, 0). Os eixos locais seguem leste e norte da grade."""
+
+    epsg: int
+    origem_x_m: float
+    origem_y_m: float
+    sintetico: bool
+    vertices_m: tuple[tuple[float, float], ...] = ()
+
+
+@dataclass(frozen=True)
 class CaseConfig:
     """Configuracao validada e imutavel de um caso."""
 
@@ -58,6 +69,7 @@ class CaseConfig:
     transecto_x: float
     periodos_esperados: int
     emis_fator: float | None = None
+    georreferencia: GeoReference | None = None
 
     @property
     def emissao_rline(self) -> float:
@@ -71,11 +83,23 @@ class CaseConfig:
 
     @property
     def inicio_rodovia(self) -> tuple[float, float]:
-        return (0.0, self.y_rodovia)
+        return self.road_vertices[0]
 
     @property
     def fim_rodovia(self) -> tuple[float, float]:
-        return (self.comprimento, self.y_rodovia)
+        return self.road_vertices[-1]
+
+    @property
+    def road_vertices(self) -> tuple[tuple[float, float], ...]:
+        if self.georreferencia and self.georreferencia.vertices_m:
+            return self.georreferencia.vertices_m
+        return ((0.0, self.y_rodovia), (self.comprimento, self.y_rodovia))
+
+    @property
+    def transect_limits(self) -> tuple[float, float]:
+        if self.georreferencia and self.georreferencia.vertices_m:
+            return self.grid.xini, self.grid.xmax
+        return max(0.0, self.grid.xini), min(self.comprimento, self.grid.xmax)
 
 
 def _reject_json_constant(value: str) -> None:
@@ -161,8 +185,11 @@ def validate_case_config(config: CaseConfig) -> None:
                 f"coordenadas {axis_name} da grade perdem unicidade em ponto flutuante"
             )
 
-    road_grid_start = max(0.0, config.grid.xini)
-    road_grid_end = min(config.comprimento, config.grid.xmax)
+    if config.georreferencia:
+        from .spatial import validate_georeference
+
+        validate_georeference(config)
+    road_grid_start, road_grid_end = config.transect_limits
     if road_grid_start > road_grid_end:
         raise ConfigValidationError("a rodovia nao intercepta a extensao X da grade")
     if not road_grid_start <= config.transecto_x <= road_grid_end:
@@ -214,6 +241,11 @@ def load_case_config(path: str | Path) -> CaseConfig:
         raise ConfigValidationError(f"config invalido: {details}")
 
     grid_data = raw["grid"]
+    reference = raw.get("georreferencia")
+    if reference:
+        reference["vertices_m"] = tuple(
+            (float(x), float(y)) for x, y in reference.get("vertices_m", [])
+        )
     config = CaseConfig(
         schema_version=int(raw["schema_version"]),
         nome=raw["nome"],
@@ -233,6 +265,7 @@ def load_case_config(path: str | Path) -> CaseConfig:
         transecto_x=float(raw["transecto_x"]),
         periodos_esperados=int(raw["periodos_esperados"]),
         emis_fator=(None if raw.get("emis_fator") is None else float(raw["emis_fator"])),
+        georreferencia=GeoReference(**reference) if reference else None,
     )
     validate_case_config(config)
     return config

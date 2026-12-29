@@ -293,8 +293,8 @@ ls -lh build/examples/meu-primeiro-teste/case/graficos/
 
 Você encontrará:
 
-- `conc_periodo_rline.png`: mapa das concentrações calculadas;
-- `conc_aermod_vs_rline.png`: comparação entre os dois modelos.
+- `conc_periodo_rline.png` mostra o mapa do AERMOD e o perfil dos dois modelos ao atravessar a rodovia.
+- `conc_aermod_vs_rline.png` mostra onde os modelos diferem. No mapa, o vermelho indica que o AERMOD calculou uma concentração maior e o azul indica que o RLINE calculou uma concentração maior. No painel central, os pontos positivos entre as linhas ½× e 2× contam para a fração chamada FAC2.
 
 Em um Linux com interface gráfica, tente:
 

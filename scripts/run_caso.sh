@@ -142,6 +142,12 @@ PUBLISH=(
     receptores.csv
     rodada-manifest.json
 )
+MAP_OUTPUTS=()
+for map_file in "$STAGED_CASE"/mapas/*; do
+    [[ -f "$map_file" ]] || continue
+    PUBLISH+=("mapas/${map_file##*/}")
+    MAP_OUTPUTS+=("$CASO_ABS/mapas/${map_file##*/}")
+done
 restore_nullglob=0
 if shopt -q nullglob; then
     :
@@ -170,7 +176,9 @@ else
     run_fail "$publish_status" "ERRO: falha ao publicar resultado transacional do caso"
 fi
 
+retire_previous_maps "$STAGED_CASE" "$CASO_ABS" || run_fail "$?" "ERRO: mapas obsoletos"
 FINAL_OUTPUTS=(
+    "${MAP_OUTPUTS[@]}"
     "$CASO_ABS/rodada_aermod/$CONTROL_STEM.out"
     "$CASO_ABS/rodada_aermod/CONC_PLOT.PLT"
     "$CASO_ABS/graficos/conc_periodo_rline.png"
