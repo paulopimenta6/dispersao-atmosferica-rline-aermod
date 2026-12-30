@@ -62,7 +62,7 @@ coloca a média do RLINE v1.2 e a média do AERMOD lado a lado.
 ## 3. Estrutura do projeto
 
 ```
-rline_and_documentation/
+dispersao-atmosferica-rline-aermod/
 ├── RLINE_UserGuide_11-13-2013.pdf        ← manual do RLINE v1.2
 ├── RLINE_v1_2.Source/v1_2/               ← snapshot upstream preservado
 │   ├── *.f90                             ← 29 arquivos Fortran

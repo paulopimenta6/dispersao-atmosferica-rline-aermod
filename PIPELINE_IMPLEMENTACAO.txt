@@ -3,7 +3,7 @@ PIPELINE AERMET -> AERMOD/RLINE
 Especificação viva da implementação
 ================================================================================
 
-Projeto : rline_and_documentation
+Projeto : dispersao-atmosferica-rline-aermod
 Modelos : AERMET v26135, AERMOD v26135, RLINE v1.2 standalone
 Objetivo: build isolado, execução transacional, análise validada e regressão
           científica reproduzível para fontes rodoviárias.

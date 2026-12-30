@@ -26,7 +26,7 @@ pertencer à última rodada bem-sucedida.
 Na instalação sugerida, execute cada linha separadamente.
 
 ```bash
-cd ~/rline_and_documentation
+cd ~/dispersao-atmosferica-rline-aermod
 pwd
 ls README.md Makefile scripts/verificar_ambiente.sh
 bash scripts/verificar_ambiente.sh

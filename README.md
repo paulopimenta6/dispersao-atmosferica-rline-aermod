@@ -1,4 +1,4 @@
-# RLINE • Dispersão de poluentes perto de uma via
+# Dispersão atmosférica de poluentes veiculares com RLINE e AERMOD
 
 **[Comece aqui, da instalação ao primeiro gráfico](docs/PRIMEIROS_PASSOS.md)** ·
 [Entenda os resultados](docs/RESULTADOS.md) · [Resolva um erro](docs/AJUDA.md) ·
@@ -54,7 +54,7 @@ Volte à pasta do projeto e ative o ambiente. Os caminhos seguem o
 [tutorial](docs/PRIMEIROS_PASSOS.md).
 
 ```bash
-cd ~/rline_and_documentation
+cd ~/dispersao-atmosferica-rline-aermod
 source .venv/bin/activate
 ```
 

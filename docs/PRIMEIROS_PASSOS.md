@@ -111,8 +111,8 @@ Na primeira instalação, execute uma linha de cada vez.
 
 ```bash
 cd ~
-git clone https://github.com/paulopimenta6/rline_and_documentation.git
-cd rline_and_documentation
+git clone https://github.com/paulopimenta6/dispersao-atmosferica-rline-aermod.git
+cd dispersao-atmosferica-rline-aermod
 ```
 
 Já tem a pasta? Entre diretamente nela. Se estiver em outro local, abra a
@@ -339,7 +339,7 @@ com `deactivate` e fechar a janela. Ao voltar, abra o terminal Linux e execute
 as duas linhas abaixo se seguiu o local de instalação sugerido.
 
 ```bash
-cd ~/rline_and_documentation
+cd ~/dispersao-atmosferica-rline-aermod
 source .venv/bin/activate
 ```
 
