@@ -3,7 +3,9 @@
 [Índice](README.md) · [Primeira execução](PRIMEIROS_PASSOS.md) · [Formatos de entrada](FORMATOS_DE_ENTRADA.md)
 
 Esta referência reúne a arquitetura, os comandos de manutenção e os
-resultados históricos. Para uma simulação pequena use o [exercício de
+resultados históricos. Para aprender o fluxo com linguagem introdutória,
+use [Pipeline](PIPELINE.md). Consulte [Scripts por etapa](SCRIPTS.md) para
+a lista das interfaces Python e Bash. Para uma simulação pequena use o [exercício de
 24 horas](PRIMEIROS_PASSOS.md#6-criar-o-primeiro-exemplo). Para trabalhar
 com modelos já compilados e dados brasileiros, siga [Copacabana](BRASIL.md).
 

@@ -1,12 +1,14 @@
 # Primeiros passos com o RLINE
 
-[Índice](README.md) · [Ajuda com erros](AJUDA.md) · [Leitura dos gráficos](RESULTADOS.md)
+[Índice](README.md) · [Entenda o pipeline](PIPELINE.md) · [Ajuda com erros](AJUDA.md) · [Leitura dos gráficos](RESULTADOS.md)
 
 Você vai simular **um dia em uma estrada de 200 metros**. Ao terminar,
 vai conseguir apontar onde cada modelo estimou a maior concentração, abrir
 os gráficos e conferir a tabela. O exercício usa **dados sintéticos**,
 criados para aprender a usar o programa. Eles não servem para decisões
 ambientais ou regulatórias.
+
+Antes de digitar comandos, você pode visualizar a [sequência completa](PIPELINE.md). Este capítulo é a prática de instalação e execução; o próximo explica o que acontece dentro de cada etapa.
 
 Você precisa de um computador com Linux ou Windows com Ubuntu no WSL 2,
 internet para a instalação e permissão para instalar programas. O exemplo
@@ -133,7 +135,9 @@ Ainda faltam as bibliotecas Python e os modelos.
 ## 4. Preparar o Python
 
 Crie um ambiente virtual. Essa pasta, chamada `.venv`, guarda os pacotes
-Python do projeto separados dos outros programas do computador.
+Python do projeto separados dos outros programas do computador. Nesta versão,
+`.venv/` pode aparecer como pasta não rastreada no Git. Não inclua o ambiente
+em commits. Você também pode criá-lo fora do repositório, ajustando a ativação.
 
 ```bash
 python3 -m venv .venv
@@ -162,7 +166,8 @@ basta reativar o ambiente ao voltar.
 ## 5. Compilar os modelos
 
 Compilar transforma os arquivos de código em programas que o computador
-consegue executar. O projeto realiza essa tarefa com um comando.
+consegue executar. O projeto realiza essa tarefa com um comando. Se o diagnóstico indicar que
+falta o compilador `gfortran`, volte à etapa de instalação; não avance sem ele.
 
 ```bash
 make models
@@ -241,7 +246,7 @@ bash scripts/run_aermet.sh build/examples/meu-primeiro-teste/meteorology
 
 O AERMET confere as observações e prepara dois arquivos. O de superfície
 (`.SFC`) é usado pelos dois modelos. O de perfil vertical (`.PFL`) também
-é necessário para o AERMOD.
+é necessário para o AERMOD. Veja [o que cada estágio produz](PIPELINE.md#5-pré-processamento-meteorológico-aermet).
 
 **Confira.** Procure a mensagem `AERMET OK: ONSITE.SFC e ONSITE.PFL publicados`.
 Verifique se ambos existem e têm conteúdo.
@@ -256,6 +261,8 @@ ls -lh build/examples/meu-primeiro-teste/meteorology/ONSITE.SFC \
 Cole as duas linhas abaixo juntas. A primeira escolhe a meteorologia de 24
 horas para esta execução. A segunda inicia os modelos e a criação dos gráficos.
 Se omitir a primeira, o script pode procurar a meteorologia de outro caso.
+O script chama AERMOD, RLINE e o pós-processamento Python em sequência;
+[entenda as três etapas](PIPELINE.md#6-processamento-calcular-as-concentrações).
 
 ```bash
 DIR_DADOS_AERMET=build/examples/meu-primeiro-teste/meteorology \

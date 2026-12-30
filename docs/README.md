@@ -2,17 +2,22 @@
 
 [Início do projeto](../README.md) · [Primeira instalação](PRIMEIROS_PASSOS.md) · [Ajuda com erros](AJUDA.md)
 
-Se está começando, siga os três primeiros guias em ordem. Cada um termina
-com um resultado que você pode conferir. Os outros guias atendem a tarefas
-específicas.
+Se está começando, siga os quatro capítulos em ordem. Eles usam o mesmo
+exemplo, com dados fictícios. Leia o pipeline antes da instalação se quiser
+entender como os programas se relacionam. Os outros guias atendem a tarefas específicas.
+
+Os guias Markdown são a referência principal, para leitura diretamente no GitHub.
+O [manual interativo em HTML](manual-rline.html) reúne os capítulos
+introdutórios, os scripts e o caderno de execução para leitura offline.
 
 ## Aprenda com uma estrada de 200 m
 
 | Etapa | O que você vai conseguir fazer | Como saber se deu certo |
 |---|---|---|
 | 1. [Primeiros passos](PRIMEIROS_PASSOS.md) | Preparar o Linux ou Windows com Ubuntu, compilar e simular | 25 receptores, 24 horas e 600 registros horários |
-| 2. [Ler os resultados](RESULTADOS.md) | Abrir o CSV, localizar um pico e interpretar dois gráficos | Encontrar o mesmo ponto no gráfico e na tabela |
-| 3. [Meu primeiro caso](MEU_CASO.md) | Alterar a emissão com a mesma meteorologia ou usar apenas o RLINE | Comparar as médias das duas rodadas em um mesmo receptor |
+| 2. [Da meteorologia à concentração](PIPELINE.md) | Entender entradas e saídas do AERMET, AERMOD, RLINE e Python | Saber quais arquivos passam de uma etapa à outra |
+| 3. [Ler os resultados](RESULTADOS.md) | Abrir o CSV, localizar um pico e interpretar dois gráficos | Encontrar o mesmo ponto no gráfico e na tabela |
+| 4. [Meu primeiro caso](MEU_CASO.md) | Alterar a emissão com a mesma meteorologia ou usar apenas o RLINE | Comparar as médias das duas rodadas em um mesmo receptor |
 
 ## Explore mapas e dados brasileiros
 
@@ -39,6 +44,12 @@ específicas.
 | Log | Arquivo de texto com o registro da execução |
 | Manifesto e hash | O manifesto lista arquivos e seus códigos de verificação. O hash muda se o conteúdo mudar |
 | Georreferência | Informação que liga os pontos do exercício a uma posição na Terra |
+
+## Consultas durante a execução
+
+- [Scripts por etapa](SCRIPTS.md): o que cada comando faz e qual programa executa.
+- [Caderno de execução](NOTAS_DE_EXECUCAO.md): uma rodada verificada, dificuldades de instalação, avisos e comparação dos resultados.
+- [Ajuda](AJUDA.md): resolver um erro antes de avançar.
 
 ## Referências para aprofundar
 

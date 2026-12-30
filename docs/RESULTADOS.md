@@ -1,6 +1,6 @@
 # Como ler os resultados da primeira simulação
 
-[Índice](README.md) · [Executar o exemplo](PRIMEIROS_PASSOS.md) · [Ajuda](AJUDA.md)
+[Índice](README.md) · [Executar o exemplo](PRIMEIROS_PASSOS.md) · [Pipeline](PIPELINE.md) · [Ajuda](AJUDA.md)
 
 **Pergunta do exercício** — Em qual ponto o modelo calculou a maior
 concentração média e quanto ela mudou a 50 m da estrada?
@@ -8,6 +8,7 @@ concentração média e quanto ela mudou a 50 m da estrada?
 Aqui usamos a rodada sintética `meu-primeiro-teste`, criada com os valores
 padrão do projeto. As figuras vieram dessa execução. Os números servem para
 aprender a ler os arquivos. Podem existir pequenas diferenças de arredondamento.
+Uma [nova execução verificada](NOTAS_DE_EXECUCAO.md#leia-o-que-realmente-saiu) reproduziu essas duas figuras byte por byte na revisão de 30/12/2026.
 
 ## 1. Localize a informação
 

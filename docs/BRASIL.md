@@ -1,12 +1,14 @@
 # Um dia em Copacabana
 
-[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Como usar o mapa](MAPAS.md)
+[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Pipeline](PIPELINE.md) · [Como usar o mapa](MAPAS.md)
 
 Quanto monóxido de carbono (CO) um trecho da Rua Barata Ribeiro pode
 acrescentar ao ar perto da estação de Copacabana, no Rio de Janeiro?
 Este exemplo simula 2 de julho de 2013 em 25 pontos. O ponto central
 coincide com a estação. A medição inclui o ar que chega de outras ruas e
 fontes. Os modelos calculam apenas a parcela de um trecho.
+
+O caso foi reproduzido no [caderno de execução](NOTAS_DE_EXECUCAO.md#caso-brasileiro-executado-por-python). O script Python prepara os dados, chama AERMET e os dois modelos, gera mapas e compara a contribuição do trecho à medição da estação. Compile os modelos antes de executá-lo.
 
 ## O que já está pronto?
 

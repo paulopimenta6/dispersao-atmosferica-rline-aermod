@@ -6,6 +6,8 @@
 manter a via, o vento, a grade e as 24 horas do primeiro exemplo. Assim,
 podemos atribuir as mudanças do resultado à alteração da emissão.
 
+Confira como as etapas se conectam no [pipeline](PIPELINE.md). A [reprodução independente do exercício](NOTAS_DE_EXECUCAO.md#outra-experiência-executada-metade-da-emissão) confirmou razões próximas de 0,5 nos mesmos receptores quando a emissão foi reduzida à metade.
+
 ## 1. Confira o ponto de partida
 
 Termine o [primeiro exercício](PRIMEIROS_PASSOS.md), volte à raiz do projeto

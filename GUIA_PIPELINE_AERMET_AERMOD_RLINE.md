@@ -1,6 +1,8 @@
 # AERMET + AERMOD com fonte RLINE - Guia do Pipeline Completo
 
-> **Primeira execução?** Use o [tutorial de 24 horas](docs/PRIMEIROS_PASSOS.md).
+> **Referência técnica do caso de 120 horas.** Para uma primeira execução,
+> use o [tutorial de 24 horas](docs/PRIMEIROS_PASSOS.md) e o
+> [capítulo didático do pipeline](docs/PIPELINE.md).
 > Os comandos deste guia substituem resultados em `Caso_Pipeline/` ou
 > `casos/`. Antes de executá-los, prepare uma
 > [cópia de trabalho separada](docs/GUIA_PROJETO.md#rodadas-em-cópia-separada).

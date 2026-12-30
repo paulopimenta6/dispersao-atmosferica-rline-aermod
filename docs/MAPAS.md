@@ -1,11 +1,14 @@
 # Mapas de concentração e emissões
 
-[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Ajuda com mapas](AJUDA.md#gráficos-e-mapas)
+[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Pipeline](PIPELINE.md#como-transformar-os-receptores-em-um-mapa) · [Ajuda com mapas](AJUDA.md#gráficos-e-mapas)
 
 Um mapa de calor atribui uma cor ao **valor calculado no receptor central**
 de cada célula. Um quadrado vermelho não significa que um sensor mediu
 o mesmo valor em toda a sua área. Use a barra de cores e as unidades da
-variável selecionada.
+variável selecionada. A georreferência associa a via e cada receptor a um
+sistema de coordenadas e permite cruzar a concentração calculada com outras
+camadas espaciais. Não use o mapa sintético com localização ilustrativa como
+estimativa ambiental de uma cidade real.
 
 | O que você tem | Caminho |
 |---|---|
