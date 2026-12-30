@@ -1,5 +1,10 @@
 # AERMET + AERMOD com fonte RLINE - Guia do Pipeline Completo
 
+> **Primeira execução?** Use o [tutorial de 24 horas](docs/PRIMEIROS_PASSOS.md).
+> Os comandos deste guia substituem resultados em `Caso_Pipeline/` ou
+> `casos/`. Antes de executá-los, prepare uma
+> [cópia de trabalho separada](docs/GUIA_PROJETO.md#rodadas-em-cópia-separada).
+
 Este guia descreve o caso canônico implementado em `Caso_Pipeline/`: geração de
 meteorologia, AERMET Stages 1 e 2, AERMOD v26135 com fonte `RLINE`, RLINE v1.2
 standalone corrigido e pós-processamento. A fonte `RLINE` apareceu como beta no
@@ -30,11 +35,12 @@ ONSITE.MET, 3 níveis e 120 horas
                                   métricas e dois gráficos comparativos
 ```
 
-O comando canônico executa todas essas etapas:
+Na cópia separada, com o ambiente Python ativo, execute as etapas e confira o manifesto.
 
 ```bash
 make models
 bash scripts/run_pipeline.sh
+python scripts/teste_casos.py --exigir-manifesto Caso_Pipeline
 ```
 
 O pipeline usa por padrão:

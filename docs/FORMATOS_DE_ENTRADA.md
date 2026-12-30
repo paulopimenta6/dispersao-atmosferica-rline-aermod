@@ -1,12 +1,21 @@
 # Formatos de entrada
 
-> Se esta é sua primeira execução, comece pelo
-> [tutorial para iniciantes](PRIMEIROS_PASSOS.md). Volte a este documento quando
-> quiser substituir os dados de exemplo pelos seus próprios arquivos.
+[Índice](README.md) · [Primeira execução](PRIMEIROS_PASSOS.md) · [Criar um caso passo a passo](MEU_CASO.md)
 
-Este documento define o contrato operacional dos arquivos aceitos pelo projeto.
-Use UTF-8 e ponto como separador decimal, salvo quando o formato Fortran do
-modelo exigir ASCII. Caminhos são relativos ao diretório da respectiva rodada.
+## O que preciso fornecer?
+
+| Sua situação | O que preparar | O que o programa gera |
+|---|---|---|
+| Estou aprendendo | Um nome para [o exemplo sintético](PRIMEIROS_PASSOS.md#6-criar-o-primeiro-exemplo) | Configuração, observações fictícias e controles |
+| Quero alterar a emissão | Uma cópia de `config.json` e a meteorologia correspondente | Entradas dos dois modelos |
+| Tenho a linha de uma via | Arquivo geográfico e um JSON modelo com parâmetros físicos | [Geometria, grade e controles](MAPAS.md#importe-uma-via-e-execute-os-modelos) |
+| Tenho observações meteorológicas | `ONSITE.MET` e os dois controles de leitura e preparação | `ONSITE.SFC` e `ONSITE.PFL` |
+| Quero reproduzir o exemplo do Rio | [Três arquivos já incluídos](BRASIL.md) | Configuração, entradas, execução, mapas e comparação |
+
+Use um editor de texto simples, codificação UTF-8 e **ponto** nos números
+decimais. Os arquivos para os programas Fortran usam os nomes e a ordem
+exigidos pelos controles. Comece pelo JSON. Ele descreve o caso, enquanto
+a meteorologia vem de arquivos separados.
 
 ## 1. Entrada principal do projeto: `config.json`
 
@@ -17,7 +26,7 @@ rejeitados. Todos os números devem ser finitos.
 | Campo | Tipo/unidade | Regra |
 |---|---|---|
 | `schema_version` | inteiro | exatamente `1` |
-| `nome` | string | letras, números, `_` e `-`; não pode ser vazio |
+| `nome` | string | comece com letra sem acento ou número. Depois também pode usar `_` e `-` |
 | `descricao` | string | texto não vazio |
 | `comprimento` | número, m | maior que zero |
 | `y_rodovia` | número, m | dentro da extensão Y da grade |
@@ -42,7 +51,7 @@ estação 99999, ano 1988 e base a 10 m. Para um caso como o de
 `"meteorologia": {"estacao": 1, "ano": 2013, "altitude_base_m": 0}` à raiz.
 Ao trocar o período, prepare também os arquivos meteorológicos correspondentes.
 
-Exemplo mínimo funcional
+### Exemplo completo com 25 receptores
 
 ```json
 {
@@ -66,16 +75,30 @@ Exemplo mínimo funcional
 }
 ```
 
-Valide e gere os inputs derivados com:
+### Como conferir a geometria e a emissão
 
-```bash
-python3 scripts/gerar_caso.py caminho/config.json
-```
+- O eixo da estrada vai de (0, 0) a (200, 0) em metros. A grade começa em
+  (0, −100). A última coordenada X é `xini + (xn − 1) × xdelta`, ou seja,
+  `0 + 4 × 50 = 200`. Em Y a última é `−100 + 4 × 50 = 100`.
+- `transecto_x = 100` seleciona o corte que passa pelo meio da via.
+  Prefira um X da própria grade. Use o mesmo sistema para a via e os pontos.
+- `qs × width` fornece a emissão do RLINE, neste caso
+  `0.001 × 20 = 0.02` g/(m·s). Se fornecer `emis_fator`, ele substitui
+  essa conta apenas no RLINE. Confira se a emissão continua equivalente.
+- Se o inventário fornece g/(m·s), divida pela largura em metros para
+  obter `qs`. Se fornece g/s para o trecho inteiro, divida antes pelo
+  comprimento em metros. Para totais anuais, documente a distribuição
+  no tempo. Veja a conta de [Copacabana](BRASIL.md#como-interpretar-os-números).
+
+Salve o texto como `config.json` em uma pasta nova. Os arquivos gerados
+ficarão ao lado dele. No [exercício de alteração da emissão](MEU_CASO.md)
+o comando é `python scripts/gerar_caso.py build/examples/metade-da-emissao/config.json`.
+Ele verifica a configuração e prepara o caso. A execução dos modelos vem depois.
 
 ## 2. `ONSITE.MET` do AERMET
 
 O caso canônico usa formato `FREE`, três linhas por hora e três níveis de
-torre. A ordem é fixada por `ONSITE_S1.INP`:
+torre. A ordem é fixada por `ONSITE_S1.INP`.
 
 ```text
 linha 1: OSDY OSMO OSYR OSHR HT01 SA01 SW01 TT01 WD01 WS01 MHGT TSKC
@@ -100,6 +123,19 @@ O [caso brasileiro](BRASIL.md) usa uma linha por hora e um nível, na ordem
 `OSDY OSMO OSYR OSHR HT01 TT01 WD01 WS01 MHGT TSKC PRES`.
 Nesse caso `MHGT` é uma aproximação calculada a partir da reanálise ERA5.
 
+### Leia uma hora do primeiro exercício
+
+```text
+1 3 88 1  10.0  36.2  0.071   1.50  177.84   2.04   211.2  3
+ 50.0  42.6  0.084   2.30  183.84   2.81
+100.0  49.0  0.097   3.10  189.84   3.23
+```
+
+A primeira linha identifica o dia 1 de março de 1988, hora 1. A 10 m,
+a temperatura é 1,50 °C e o vento vem de 177,84° com velocidade de 2,04 m/s.
+As linhas seguintes correspondem à mesma hora a 50 e 100 m.
+Assim, **72 linhas de dados representam 24 horas** neste formato.
+
 O período de `ONSITE.MET`, `XDATES` nos controles AERMET e
 `periodos_esperados` devem ser consistentes. Dados ausentes precisam usar os
 códigos e faixas declarados no controle; não transforme ausência em zero.
@@ -109,14 +145,40 @@ códigos e faixas declarados no controle; não transforme ausência em zero.
 - `ONSITE_S1.INP`: caminhos `REPORT`, `MESSAGES`, `DATA`, `QAOUT`, período
   `XDATES`, ordem `READ`, `FORMAT`, faixas `RANGE` e `THRESHOLD`.
 - `ONSITE_S2.INP`: lê `QAOUT`; publica `ONSITE.SFC` e `ONSITE.PFL`; declara
-  `XDATES`, localização, método de direção e características mensais do sítio.
+  `XDATES`, localização, método de direção e características da superfície por período e setor.
 
-Execute ambos por `scripts/run_aermet.sh`; não invoque o binário em uma pasta
-que contenha resultados cuja proveniência precise ser preservada.
+### Como usar meteorologia própria
+
+1. Guarde os dados brutos e anote estação, fuso, datas, alturas, unidades
+   e códigos de ausência. Copie os controles de um exemplo com a mesma
+   estrutura para uma pasta nova. Um CSV de outra estação exige conversão
+   para as colunas declaradas em `READ`.
+2. No estágio 1, confira `DATA`, datas, estação, coordenadas, ajuste de
+   horário, ordem de leitura, formato, limites e altura dos sensores.
+   Para uma única altura, use como referência os arquivos gerados em
+   `build/examples/copacabana/meteorology/`. Adapte as hipóteses ao local.
+3. No estágio 2, confira o arquivo de saída do estágio 1, as datas, a
+   localização e as características da superfície. Documente a origem do
+   albedo, da rugosidade e da razão de Bowen. Consulte o
+   [manual do AERMET](../aermet_and_aermod/aermet_userguide.pdf).
+4. Se a pasta preparada se chama `build/examples/meu-clima`, ela deve
+   conter `ONSITE.MET`, `ONSITE_S1.INP` e `ONSITE_S2.INP`. Depois de criar
+   esses arquivos, use `bash scripts/run_aermet.sh build/examples/meu-clima`.
+5. Leia `ONSITE_S1_REPORT.TXT`, `ONSITE_S2_REPORT.RPT` e os arquivos de
+   mensagens. Confira o período, registros ausentes e horários duplicados.
+   Verifique `OS_ID` na primeira linha de `ONSITE.SFC` e o ano nas seguintes.
+6. Inclua no JSON o bloco `meteorologia` e ajuste `periodos_esperados`.
+   Gere os controles, execute a rodada indicando
+   `DIR_DADOS_AERMET=build/examples/meu-clima` e valide o resultado como
+   no [exercício de criação do caso](MEU_CASO.md). Se já possui SFC e PFL
+   adequados, use o par da mesma rodada com os nomes esperados na mesma pasta.
+
+O gerador de Copacabana é específico para aquele recorte. Usar uma via
+geográfica ou mudar o ano no JSON não converte uma série meteorológica.
 
 ## 4. Controle AERMOD
 
-`generation.py` deriva `controles_aermod/RLINE_TEST.INP` do JSON:
+O módulo `generation.py` deriva `controles_aermod/RLINE_TEST.INP` do JSON.
 
 - `LOCATION ... RLINE Xb Yb Xe Ye`: segmento de rodovia;
 - `SRCPARAM id QS Zinit WIDTH`: emissão areal, altura inicial e largura;
@@ -162,9 +224,9 @@ quantidade diferente de `periodos_esperados`.
 
 ## 6. Regras de segurança
 
-- Gere experimentos com `scripts/gerar_dados_exemplo.py`; o destino padrão é
+- Gere experimentos com `scripts/gerar_dados_exemplo.py`. O destino padrão é
   `build/examples/`.
-- Não edite entradas derivadas à mão: altere `config.json` e regenere.
-- Não reutilize uma saída se um input mudou; `generate_case` invalida derivados.
+- Para atualizar as entradas derivadas, altere `config.json` e regenere.
+- Após mudar uma entrada, gere uma nova rodada e valide seu manifesto.
 - Preserve manifestos e hashes ao transportar resultados.
-- Trate todos os bundles sintéticos como teste de software, nunca como medição.
+- Identifique dados sintéticos como testes de software ao compartilhar resultados.

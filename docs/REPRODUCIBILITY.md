@@ -29,10 +29,10 @@ python3 -m venv .venv
 bash .github/scripts/install-python-deps.sh
 ```
 
-The repository helper pins `uv==0.12.2`, exports the development resolution
+The repository helper pins `uv==0.12.2`, exports the development and geographic dependencies
 from `uv.lock` with `--frozen`, installs the exported dependencies, and then
 installs the project editable with `--no-deps`. Direct
-`python -m pip install -e '.[dev]'` remains an unlocked convenience for
+`python -m pip install -e '.[dev,geo]'` remains an unlocked convenience for
 exploratory development; it is not the release or CI contract.
 
 Model builds require GNU Make, GNU Fortran, and `patch`. Transactional wrappers
@@ -44,6 +44,8 @@ disposable worktree:
 ```bash
 git worktree add --detach /tmp/rline-regression HEAD
 cd /tmp/rline-regression
+python3 -m venv .venv
+source .venv/bin/activate
 bash .github/scripts/install-python-deps.sh
 bash .github/scripts/build-models.sh all
 RUN_FULL_PIPELINE=1 bash .github/scripts/run-scientific-regression.sh

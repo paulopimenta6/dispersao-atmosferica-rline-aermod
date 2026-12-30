@@ -1,57 +1,63 @@
-# R-LINE — Guia de Entendimento
+# Entenda o RLINE v1.2
 
-> **R-LINE** (Research LINE source model) é um modelo computacional de dispersão de poluentes no ar, desenvolvido pela Agência de Proteção Ambiental dos Estados Unidos (US EPA). Esta documentação foi escrita para que qualquer pessoa — mesmo sem experiência com modelagem atmosférica — entenda o que ele é, como funciona e o que existe neste projeto.
+[Primeira simulação](docs/PRIMEIROS_PASSOS.md) · [Rodar só o RLINE](docs/MEU_CASO.md#executar-somente-o-rline) · [Manual original](RLINE_UserGuide_11-13-2013.pdf)
 
----
+## 1. O que o RLINE calcula?
 
-## 1. O que é o R-LINE? 🛣️ → 💨
+Imagine uma estrada com dois pontos de observação, um de cada lado.
+Se o vento soprar em direção ao primeiro, o poluente liberado pelos
+veículos tende a chegar mais facilmente a ele. Na hora seguinte, uma
+mudança de vento pode inverter a situação.
 
-Imagine uma avenida movimentada. Cada carro que passa solta gases e partículas (poluentes). O vento "carrega" essa fumaça para os lados, formando uma nuvem que se espalha pelo ar. As pessoas que moram perto da avenida respiram parte desse poluente.
+O **RLINE** estima quanto as vias descritas no cenário contribuem para a
+concentração de um poluente em cada ponto e em cada hora. Esses pontos de
+cálculo são os **receptores**. A concentração é expressa em microgramas por
+metro cúbico de ar (µg/m³) quando a emissão da linha é fornecida em g/(m·s).
+Para estimar a dose inalada por uma pessoa, seriam necessários outros
+dados, como o tempo de permanência e o volume de ar inspirado.
 
-O **R-LINE** é um programa de computador que **calcula, para cada hora do dia, quanto de poluente uma pessoa em determinado local vai respirar** por causa do tráfego de uma ou mais avenidas (as chamadas "fontes de linha").
+| Pergunta | Entrada ou saída correspondente |
+|---|---|
+| Onde está a estrada? | Coordenadas das extremidades dos trechos |
+| Quanto a estrada libera? | Taxa de emissão por unidade de comprimento |
+| Onde queremos saber o efeito? | Posições dos receptores |
+| Em que condições o poluente se espalha? | Meteorologia de cada hora |
+| Quanto da concentração vem da via? | Série horária prevista para cada receptor |
 
-Ele foi criado para **pesquisa** — por exemplo, para estudar a poluição perto de rodovias, avaliar o efeito de barreiras de ruído, ou comparar com medições feitas em campo. **Não é um modelo regulatório oficial** (ou seja, não serve como instrumento legal para licenciamento), mas é uma ferramenta científica muito utilizada.
+O projeto também executa o **AERMOD**, que tem uma formulação própria
+de fonte viária chamada RLINE. O [gráfico de comparação](docs/RESULTADOS.md)
+coloca a média do RLINE v1.2 e a média do AERMOD lado a lado.
 
-**Em resumo:**
+## 2. Como o cálculo funciona?
 
-| O que entra (entrada) | O que o modelo faz | O que sai (saída) |
-|---|---|---|
-| Rodovias (posição, emissão de poluente) | Calcula como o vento e a turbulência do ar espalham o poluente | Concentração do poluente em cada receptor (µg/m³) |
-| Pontos onde queremos saber a concentração ("receptores") | Soma a contribuição de todas as avenidas | Para cada hora e cada receptor |
-| Meteorologia (vento, estabilidade, etc.) | Aplica fórmulas de dispersão atmosférica | |
+1. **Representar a via.** Cada par de pontos consecutivos define um
+   segmento reto. Uma curva pode ser descrita por vários segmentos.
+2. **Calcular a dispersão.** O modelo usa uma formulação gaussiana em
+   estado estacionário. Em cada hora, considera as condições do período
+   e estima como vento e turbulência distribuem o poluente no espaço.
+   A animação do mapa mostra uma sequência dessas estimativas.
+3. **Somar as contribuições.** Na solução numérica, o programa avalia
+   a contribuição de vários pontos ao longo do segmento e refina a
+   aproximação. Se o cálculo não atingir a precisão pedida, a rodada
+   pode terminar com [aviso de convergência](docs/VALIDACAO_CIENTIFICA.md#investigar-um-alerta-de-convergência).
+4. **Registrar cada hora.** O controle do projeto pede concentração total
+   (`T`), com a parcela da pluma direta (`P`) e a de meandro (`M`),
+   associada à variação da direção do vento, especialmente em ventos fracos.
 
----
+### Limites importantes
 
-## 2. Como o modelo funciona? (Explicação simples)
-
-O R-LINE usa uma fórmula clássica de dispersão atmosférica (a **formulação Gaussiana em estado estacionário**). Não se assuste com o nome — a ideia é simples:
-
-1. **Uma avenida inteira é "fatia" em vários trechinhos**, como se cada trechinho fosse uma fonte pontual (um "cano" soltando fumaça). O modelo soma a contribuição de todos os trechinhos para obter o efeito da avenida inteira. A quantidade de fatias é escolhida automaticamente pelo programa, de forma a garantir precisão (com um critério de erro configurável).
-
-2. **O vento e a atmosfera são levados em conta.** O R-LINE usa meteorologia de superfície (um arquivo no formato do AERMET, o pré-processador meteorológico usado pelo modelo AERMOD). Desse arquivo ele aproveita, por exemplo: velocidade e direção do vento, altura de mistura da camada limite, comprimento de Monin-Obukhov (mede estabilidade térmica do ar), velocidade de atrito, etc.
-
-3. **O resultado tem duas partes**, somadas para dar a concentração total:
-   - **Pluma direta** (`P`): o poluente que vai "arrastado" na direção do vento.
-   - **Meandro** (`M`): em dias de vento fraco, o poluente se espalha em todas as direções de forma irregular — o modelo também calcula essa parcela.
-   - **Total** (`T`): pluma + meandro.
-
-4. **Recursos importantes do modelo:**
-   - Perfil de vento calculado pela teoria de semelhança de **Monin-Obukhov** (calcula como o vento muda com a altura perto do solo).
-   - **Velocidade do vento "ponderada pela pluma"** — o vento que efetivamente transporta o poluente é calculado na altura média da nuvem.
-   - Novas formulações de espalhamento vertical e lateral baseadas em experimentos de campo e túnel de vento.
-
-### O que o R-LINE **NÃO** faz (limitações):
-
-- ❌ **Terreno plano apenas** — não considera variações de elevação do terreno.
-- ❌ **Somente fontes de linha** (rodovias) — não modela fontes de área, volume ou pontuais.
-- ❌ É um modelo de **estado estacionário** — calcula hora a hora, não a evolução contínua no tempo.
-- ❌ Fontes e receptores devem estar a, no mínimo, **1 metro** de distância (o modelo ajusta automaticamente).
-- ⚠️ No upstream original, as opções analítica, de barreira e de rodovia
-  deprimida são marcadas como **beta**. A variante corrigida deste repositório
-  adiciona validações e correções, mas rejeita explicitamente uma segunda
-  barreira, que o cálculo v1.2 não implementa.
-
----
+- O modelo trata fontes de linha e considera o terreno plano.
+  As alturas de fonte e receptor referem-se ao solo local.
+- Segundo o manual, o RLINE adota 1 m como distância mínima no cálculo
+  quando o par fonte e receptor está mais próximo. Os pontos sobre a pista
+  merecem atenção especial na análise.
+- Os exemplos usam a solução numérica. O original também inclui opções
+  experimentais para solução analítica, barreiras e vias rebaixadas.
+  A versão corrigida recusa uma segunda barreira, que o cálculo v1.2
+  não implementa.
+- O resultado descreve os trechos incluídos. Para estudar a concentração
+  ambiente é necessário considerar outras fontes, o fundo e a qualidade
+  dos dados, como mostra o [caso de Copacabana](docs/BRASIL.md).
 
 ## 3. Estrutura do projeto
 
@@ -116,29 +122,33 @@ são aplicadas somente em `build/`, e cada build corrigido grava
 
 ## 4. Os 4 arquivos de entrada
 
-O R-LINE usa **4 arquivos de texto**. Três deles são lidos pelo programa e o quarto (`Line_Source_Inputs.txt`) é o "painel de controle", onde você diz ao programa onde estão os outros arquivos e quais opções usar.
+No [primeiro exercício](docs/PRIMEIROS_PASSOS.md), os arquivos ficam em
+`build/examples/meu-primeiro-teste/case/rodada_rline/` após a simulação.
+O projeto gera os três primeiros e prepara a meteorologia com o AERMET.
 
-### 4.1 `Line_Source_Inputs.txt` — o painel de controle (nome fixo)
+| Arquivo | Finalidade |
+|---|---|
+| `Line_Source_Inputs.txt` | Caminhos e opções de cálculo |
+| `Source_Road.txt` | Geometria e emissão de cada trecho |
+| `Receptor_Road.txt` | Coordenadas dos pontos de cálculo |
+| `ONSITE.SFC` | Meteorologia de superfície por hora |
 
-Exemplo real (do caso de exemplo):
+### 4.1 Controle de nome fixo
 
+O RLINE procura `Line_Source_Inputs.txt` na pasta da execução. A ordem
+das linhas importa. Para ver um controle completo, execute na raiz do projeto
+após a geração do exemplo.
+
+```bash
+cat build/examples/meu-primeiro-teste/case/rodada_rline/Line_Source_Inputs.txt
 ```
-User control file for RLINEv1_2
-Source File Name
-'Source_Example.txt'          ← nome do arquivo de fontes
-Receptor File Name
-'Receptor_Example.txt'        ← nome do arquivo de receptores
-Input Met File
-'Met_Example.sfc'             ← nome do arquivo de meteorologia
-Receptor Output File
-'Output_Example_Numerical.csv'← nome base dos arquivos de saída
-Error_Limit (suggested 1.0e-03)
-1.0e-03                       ← critério de convergência da integração
-Ratio of displacement height to roughness length (fac_dispht)
-5.0                           ← altura de deslocamento = 5 × z0
-```
 
-**Opções de saída (4):**
+O gerador define os caminhos, o limite de integração (`1.0e-03`) e a razão
+entre altura de deslocamento e rugosidade (`5.0`). O projeto usa as opções
+de saída `T`, `Y`, `A`, `Y`, nessa ordem. Mude os parâmetros do caso pelo
+[JSON](docs/FORMATOS_DE_ENTRADA.md) para manter a rodada verificável.
+
+**Opções de saída do programa original**
 
 | Opção | O que controla | Valores |
 |---|---|---|
@@ -147,7 +157,7 @@ Ratio of displacement height to roughness length (fac_dispht)
 | 3 | Arquivos horários | `A` (um arquivo só), `M` (um por mês), `N` (nenhum) |
 | 4 | Suprimir avisos de proximidade fonte-receptor | `Y` / `N` |
 
-**Opções beta (3):**
+**Opções experimentais**
 
 | Opção | O que faz |
 |---|---|
@@ -155,35 +165,35 @@ Ratio of displacement height to roughness length (fac_dispht)
 | 2 | Ativa algoritmos de **barreira lateral e rodovia deprimida** |
 | 3 | Ativa **largura inicial da pluma** (para simular rodovias largas como uma única fonte). Você também informa a **largura da faixa em metros** (ex.: `'Y' 3.6`) |
 
-⚠️ Cuidado: se a média diária (opção de saída 2) for `N` e a saída horária
-(opção de saída 3) também for `N`, o programa não gera arquivo de concentração.
+A execução integrada espera um único arquivo horário e as médias diárias.
+O manual original descreve também os outros modos possíveis.
 
 ### 4.2 Arquivo de fontes (ex.: `Source_Example.txt`)
 
-Define as avenidas. Cada linha = uma pista/fonte. As 3 primeiras linhas são cabeçalho (ignoradas). 18 colunas:
+Cada trecho ocupa uma linha com 18 colunas, após três linhas de cabeçalho.
 
 | Col | Campo | O que é |
 |---|---|---|
-| 1 | `group` | Nome do grupo (até 40 caracteres). Fontes do mesmo grupo têm suas concentrações **somadas** na saída |
+| 1 | `group` | Nome do grupo. Fontes do mesmo grupo têm suas concentrações **somadas** na saída |
 | 2–4 | `X_b, Y_b, Z_b` | Coordenadas (m) do **início** do trecho |
 | 5–7 | `X_e, Y_e, Z_e` | Coordenadas (m) do **fim** do trecho |
 | 8 | `dCL` | Distância (m) da pista ao centro da via. `0` = sem deslocamento. Positivo = leste/norte, negativo = oeste/sul |
 | 9 | `sigmaz0` | Espalhamento vertical inicial (m). Recomenda-se ≈ altura média dos veículos × 1,7 / 2,15 |
 | 10 | `#lanes` | Número de faixas (não precisa ser inteiro; cada faixa ≈ 3,5 m) |
-| 11 | `Emis` | Taxa de emissão. Em **g/(m·s)** → resultado em **µg/m³**. Ou em **AADT** (veículos/dia), para aplicar fator depois |
+| 11 | `Emis` | Taxa de emissão. Em **g/(m·s)** → resultado em **µg/m³**. No uso integrado, converta contagens de tráfego em emissão antes do cálculo |
 | 12–18 | `Hw1 dw1 Hw2 dw2 Depth Wtop Wbottom` | Parâmetros de barreiras e rodovias deprimidas (só para opção beta 2). Preencher com `0` se não usar |
 
-Linhas iniciadas com `!` são comentários e podem ser intercaladas. Exemplo real:
+No exemplo da distribuição, uma fonte do grupo G1 é descrita desta forma.
 
 ```
 G1    -8.5 -500.0   1.0   -8.5  500.0   1.0    0      2.0    1.0   1.0    0    0    0    0      0    0        0
 ```
 
-(Leia: pista do grupo G1, começando em (-8.5, -500, 1) e terminando em (-8.5, 500, 1), sem offset, σz0 = 2 m, 1 faixa, emissão de 1 g/(m·s), sem barreiras/depressões.)
+O trecho vai de (−8,5, −500, 1) a (−8,5, 500, 1). O grupo G1 tem, nessa linha, emissão de 1 g/(m·s) e dispersão vertical inicial de 2 m.
 
-**Duas maneiras de escrever as fontes:**
+**Duas maneiras de escrever as fontes**
 - **a)** Endpoints de cada pista (`Source_Example.txt`): você dá as coordenadas de cada pista.
-- **b)** Centro + deslocamento (`Source_Example_dCL.txt`): você dá o centro da via e usa `dCL` para posicionar cada pista. Produz o **mesmo resultado**.
+- **b)** Centro + deslocamento (`Source_Example_dCL.txt`): você dá o centro da via e usa `dCL` para posicionar cada pista. Confira se a posição final das fontes é equivalente.
 
 ### 4.3 Arquivo de receptores (ex.: `Receptor_Example.txt`)
 
@@ -233,13 +243,13 @@ O nome base é informado no `Line_Source_Inputs.txt`. Arquivos gerados:
 
 Cada arquivo começa com um cabeçalho com a versão, os arquivos usados, o erro, a altura de deslocamento e as opções. Depois vêm as linhas de dados.
 
-**Formato das linhas horárias:**
+**Colunas horárias**
 
 ```
 Ano, DiaJuliano, Hora, X, Y, Z, C_grupo1, C_grupo2, ...
 ```
 
-**Formato das linhas de média diária:**
+**Colunas de média diária**
 
 ```
 Ano, DiaJuliano, Nº_horas, X, Y, Z, C_grupo1, C_grupo2, ...
@@ -251,33 +261,16 @@ As colunas finais são as concentrações de cada grupo de fontes. Unidade: **µ
 
 ## 6. Execução segura neste repositório
 
-O RLINE continua sem argumentos próprios e lê `Line_Source_Inputs.txt` do
-diretório corrente. Para uso normal, não copie nem execute um binário histórico
-manualmente. Use o wrapper transacional:
+Siga o [exemplo de execução isolada](docs/MEU_CASO.md#executar-somente-o-rline).
+O primeiro argumento de `scripts/run_rline.sh` aponta para a pasta que
+contém `Line_Source_Inputs.txt`. O segundo seleciona o binário e o terceiro
+indica o arquivo de superfície. Os resultados e avisos aparecem na pasta da
+rodada do RLINE e os registros em sua subpasta `logs/`.
 
-```bash
-make rline-release
-bash scripts/run_rline.sh <diretorio_do_caso>
-```
-
-Sem um segundo argumento, o wrapper usa
-`build/rline-patched/RLINEv1_2_patched.x`. Para uma comparação explícita com o
-upstream:
-
-```bash
-bash scripts/run_rline.sh \
-  <diretorio_do_caso> \
-  build/rline-original/RLINEv1_2_gfortran.x
-```
-
-O wrapper valida os arquivos referenciados pelo controle, executa em workspace
-exclusivo, usa lock, mata o grupo de processos em timeout e só publica saídas
-novas validadas. Cada tentativa produz log e manifesto JSON em
-`<diretorio_do_caso>/logs/`.
-
-O pacote `rline_pipeline` lê todas as observações, inclusive a última linha do
-CSV, exige o conjunto completo de períodos por receptor e faz merge AERMOD/RLINE
-um-para-um sem arredondar coordenadas.
+Se o CSV mencionar `wrapper_source_input.txt` e `wrapper_receptor_input.txt`,
+esses são os nomes adotados nas cópias temporárias. Preserve os originais.
+Consulte [compilação e variantes](PLANO_Compilacao_Uso_RLINE.md) para comparar
+com o programa original em um diretório separado.
 
 ## 7. Guia rápido de referência (tabela-resumo)
 
@@ -288,7 +281,7 @@ um-para-um sem arredondar coordenadas.
 | **Grupo** | Rótulo que junta várias fontes na saída |
 | **Pluma direta (P)** | Poluente arrastado pelo vento |
 | **Meandro (M)** | Espalhamento em ventos fracos |
-| **Total (T)** | P + M |
+| **Total (T)** | Pluma e meandro |
 | **σy0, σz0** | Espalhamento lateral/vertical inicial da pluma |
 | **dCL** | Offset da pista em relação ao centro da via |
 | **MOST** | Teoria de Monin-Obukhov (perfil de vento perto do solo) |
@@ -308,11 +301,6 @@ um-para-um sem arredondar coordenadas.
 
 ## 9. Próximo passo
 
-Veja o documento **[`PLANO_Compilacao_Uso_RLINE.md`](PLANO_Compilacao_Uso_RLINE.md)** para aprender a **compilar o modelo** e **rodá-lo** com os dados de exemplo, com os dados de avaliação e com **seus próprios dados**.
-
-> A fonte `RLINE` apareceu como opção beta no AERMOD v19191, foi reformulada na
-> v23132 e passou à configuração regulatória na v24142. Para o
-> pipeline AERMET -> AERMOD v26135 -> RLINE standalone corrigido, incluindo
-> execução transacional, resultados históricos e regressão científica,
-> consulte
-> [`GUIA_PIPELINE_AERMET_AERMOD_RLINE.md`](GUIA_PIPELINE_AERMET_AERMOD_RLINE.md).
+[Altere uma emissão](docs/MEU_CASO.md), [importe uma via](docs/MAPAS.md)
+ou consulte o [guia do caso canônico](GUIA_PIPELINE_AERMET_AERMOD_RLINE.md)
+para conhecer a sequência completa de processamento.

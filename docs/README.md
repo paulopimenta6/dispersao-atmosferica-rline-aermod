@@ -1,53 +1,55 @@
-# Índice da documentação
+# Manual do usuário do RLINE
 
-Não é necessário ler tudo. Escolha abaixo o caminho mais próximo do seu
-objetivo.
+[Início do projeto](../README.md) · [Primeira instalação](PRIMEIROS_PASSOS.md) · [Ajuda com erros](AJUDA.md)
 
-## Por onde começar?
+Se está começando, siga os três primeiros guias em ordem. Cada um termina
+com um resultado que você pode conferir. Os outros guias atendem a tarefas
+específicas.
 
-| Seu perfil ou objetivo | Documento recomendado |
+## Aprenda com uma estrada de 200 m
+
+| Etapa | O que você vai conseguir fazer | Como saber se deu certo |
+|---|---|---|
+| 1. [Primeiros passos](PRIMEIROS_PASSOS.md) | Preparar o Linux ou Windows com Ubuntu, compilar e simular | 25 receptores, 24 horas e 600 registros horários |
+| 2. [Ler os resultados](RESULTADOS.md) | Abrir o CSV, localizar um pico e interpretar dois gráficos | Encontrar o mesmo ponto no gráfico e na tabela |
+| 3. [Meu primeiro caso](MEU_CASO.md) | Alterar a emissão com a mesma meteorologia ou usar apenas o RLINE | Comparar as médias das duas rodadas em um mesmo receptor |
+
+## Explore mapas e dados brasileiros
+
+| Tarefa | Guia |
 |---|---|
-| Nunca usei o projeto ou o terminal | [Primeiros passos](PRIMEIROS_PASSOS.md) |
-| Quero preparar meus próprios dados | [Formatos de entrada](FORMATOS_DE_ENTRADA.md) |
-| Quero importar uma via e visualizar seus mapas | [Mapas georreferenciados](MAPAS.md) |
-| Quero simular CO com dados brasileiros | [Um dia em Copacabana](BRASIL.md) |
-| Quero entender o funcionamento geral | [Guia do projeto](GUIA_PROJETO.md) |
-| Quero interpretar métricas e limites | [Validação científica](VALIDACAO_CIENTIFICA.md) |
-| Quero comparar uma simulação com medições de campo | [Experimentos, unidades e dados ausentes](VALIDACAO_CIENTIFICA.md#validação-com-observações-de-campo) |
-| Quero reproduzir resultados com rigor | [Reprodutibilidade](REPRODUCIBILITY.md) |
-| Quero saber o que ainda falta melhorar | [Roadmap](ROADMAP_MELHORIAS.md) |
-| Quero contribuir com código | [Guia de contribuição](../CONTRIBUTING.md) |
+| Comparar a contribuição de um trecho da Rua Barata Ribeiro com o CO ambiente | [Um dia em Copacabana](BRASIL.md) |
+| Abrir o mapa de calor, acompanhar as horas e usar o QGIS | [Mapas de concentração e emissões](MAPAS.md) |
+| Preparar uma estrada curva | [Importar a geometria e rodar os modelos](MAPAS.md#importe-uma-via-e-execute-os-modelos) |
+| Usar seus próprios dados de emissão e meteorologia | [Formatos, unidades e regras de entrada](FORMATOS_DE_ENTRADA.md) |
+| Resolver falhas de instalação, execução, mapas ou integridade | [Ajuda por sintoma](AJUDA.md) |
 
-## Mapa de profundidade
+## Palavras que aparecem nos guias
 
-```mermaid
-flowchart TD
-    A[Iniciante] --> B[PRIMEIROS_PASSOS.md]
-    B --> C[FORMATOS_DE_ENTRADA.md]
-    B --> D[GUIA_PROJETO.md]
-    C --> E[GUIA_RLINE.md]
-    D --> F[GUIA_PIPELINE_AERMET_AERMOD_RLINE.md]
-    D --> G[VALIDACAO_CIENTIFICA.md]
-    G --> H[REPRODUCIBILITY.md]
-    H --> I[PIPELINE_IMPLEMENTACAO.txt]
-```
+| Termo | Significado prático |
+|---|---|
+| Fonte | Trecho da via que libera o poluente |
+| Emissão | Massa de poluente liberada por unidade de tempo, às vezes também por metro ou metro quadrado |
+| Receptor | Ponto onde o programa calcula a concentração. Pode existir sem sensor físico |
+| Grade | Conjunto ordenado de receptores |
+| Concentração | Massa do poluente por volume de ar |
+| Caso e rodada | O caso descreve o cenário. Uma rodada é uma execução desse caso |
+| Pipeline | Sequência que prepara dados, executa modelos e verifica as saídas |
+| Terminal | Janela onde você digita os comandos e lê as respostas |
+| Log | Arquivo de texto com o registro da execução |
+| Manifesto e hash | O manifesto lista arquivos e seus códigos de verificação. O hash muda se o conteúdo mudar |
+| Georreferência | Informação que liga os pontos do exercício a uma posição na Terra |
 
-Os documentos na raiz `GUIA_RLINE.md`,
-`GUIA_PIPELINE_AERMET_AERMOD_RLINE.md`, `PLANO_Compilacao_Uso_RLINE.md` e
-`PIPELINE_IMPLEMENTACAO.txt` são referências técnicas detalhadas. Eles são úteis
-depois do primeiro tutorial, mas não são pré-requisitos para executar o exemplo.
+## Referências para aprofundar
 
-## Ajuda rápida
+- [Como funciona o RLINE v1.2](../GUIA_RLINE.md) e [manual original em inglês](../RLINE_UserGuide_11-13-2013.pdf).
+- [Guia técnico do projeto](GUIA_PROJETO.md), [caso canônico](../GUIA_PIPELINE_AERMET_AERMOD_RLINE.md)
+  e [compilação do RLINE](../PLANO_Compilacao_Uso_RLINE.md).
+- [Política de validação e avisos](VALIDACAO_CIENTIFICA.md) e
+  [comparação com medições de campo](VALIDACAO_CIENTIFICA.md#validação-com-observações-de-campo).
+- [Reprodutibilidade](REPRODUCIBILITY.md), [origem dos arquivos](../provenance/README.md),
+  [contribuição](../CONTRIBUTING.md) e [melhorias previstas](ROADMAP_MELHORIAS.md).
 
-Antes de abrir uma issue, rode:
-
-```bash
-bash scripts/verificar_ambiente.sh
-make docs-check
-make test
-make quality
-```
-
-Ao pedir ajuda, informe o sistema operacional, a saída do diagnóstico, o comando
-executado e a primeira mensagem de erro. Não envie apenas uma captura da última
-linha: a causa costuma aparecer um pouco antes no log.
+Os documentos [de implementação](../PIPELINE_IMPLEMENTACAO.txt) e
+[de planejamento original](../PLANO_MELHORIAS_PROJETO.md) registram decisões
+anteriores. Para os procedimentos atuais, use os guias acima.

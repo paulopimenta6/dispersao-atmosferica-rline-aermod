@@ -1,5 +1,9 @@
 # R-LINE v1.2 - Compilação e Uso
 
+> Para aprender com um caso de 24 horas, comece pelo
+> [tutorial](docs/PRIMEIROS_PASSOS.md). Para executar apenas o RLINE
+> sem alterar as referências, siga o [exemplo isolado](docs/MEU_CASO.md#executar-somente-o-rline).
+
 Este documento descreve as variantes RLINE existentes no repositório, o build
 isolado, a execução transacional, os casos EPA e a preparação de um estudo novo.
 
@@ -22,7 +26,7 @@ bash .github/scripts/install-python-deps.sh
 ```
 
 O helper fixa `uv==0.12.2` e exporta `uv.lock` com `--frozen`. A instalação
-direta com `python -m pip install -e '.[dev]'` não congela a resolução.
+direta com `python -m pip install -e '.[dev,geo]'` não congela a resolução.
 
 O código RLINE é Fortran e não depende de biblioteca científica externa. O
 ambiente historicamente usado pelo projeto é Ubuntu 22.04, x86-64, GNU Fortran
@@ -67,7 +71,7 @@ make models
 ```
 
 Todos os artefatos ficam em `build/`. `make clean` remove essa árvore
-reconstruível sem limpar as árvores upstream.
+inteira, inclusive mapas e resultados locais. Guarde suas rodadas importantes em outra pasta.
 
 ### 3.1 Original
 
@@ -110,13 +114,15 @@ com variante, flags, compilador e checksums.
 ## 4. Como executar
 
 O programa RLINE não recebe argumentos. Ele lê `Line_Source_Inputs.txt` do
-diretório corrente. O método recomendado é o wrapper:
+diretório corrente. A assinatura do comando indica a ordem dos parâmetros opcionais.
 
-```bash
+```text
 bash scripts/run_rline.sh [diretorio_do_caso] [binario] [meteorologia.sfc]
 ```
 
-Exemplo com todos os padrões do caso canônico:
+**Atenção.** O exemplo abaixo usa os destinos do caso canônico e pode
+substituir saídas existentes. Execute-o em uma [cópia separada](docs/GUIA_PROJETO.md#rodadas-em-cópia-separada)
+com a meteorologia correspondente.
 
 ```bash
 make rline-release
@@ -158,9 +164,9 @@ O timeout padrão é 1800 s. Ajuste-o com `RLINE_TIMEOUT_SECONDS` ou
 ### 4.2 Execução direta para diagnóstico
 
 Para reproduzir explicitamente o comportamento original em uma cópia
-descartável do caso:
+descartável do caso, adapte os dois caminhos deste esquema.
 
-```bash
+```text
 cd /caminho/para/a-copia-do-caso
 /caminho/do/projeto/build/rline-original/RLINEv1_2_gfortran.x
 ```
@@ -294,16 +300,19 @@ local, desde que X, Y e Z sejam coerentes.
 
 ### 8.2 Meteorologia
 
-Gere o `.sfc` com AERMET sempre que possível. O pipeline canônico demonstra
-Stages 1 e 2 com dados ONSITE:
+Gere o arquivo de superfície pelo AERMET sempre que possível. O exemplo
+a seguir cria um conjunto novo de 24 horas com os dois controles ONSITE.
+Escolha um nome livre. Ele será usado também nas etapas 8.5 e 8.6.
 
 ```bash
-make aermet
-bash scripts/run_aermet.sh <diretorio_dos_controles_e_dados>
+make models
+python scripts/gerar_dados_exemplo.py --name estudo-local
+bash scripts/run_aermet.sh build/examples/estudo-local/meteorology
 ```
 
-Não trate apenas a existência do `.sfc` como sucesso. Verifique os relatórios do
-AERMET e os domínios físicos exigidos pelo RLINE corrigido.
+Verifique os relatórios do AERMET e os domínios físicos exigidos pelo RLINE
+corrigido. Para observações próprias consulte os
+[formatos de entrada](docs/FORMATOS_DE_ENTRADA.md#como-usar-meteorologia-própria).
 
 ### 8.3 Fontes
 
@@ -330,11 +339,13 @@ identidade de coordenadas.
 
 ### 8.5 Configuração versionada
 
-Para cenários do pipeline, prefira `config.json` schema v1 e gere os insumos:
+Após preparar a meteorologia na etapa 8.2, confira o JSON da nova pasta.
+Gere os arquivos do caso e indique os dados meteorológicos da mesma rodada.
 
 ```bash
-python3 scripts/gerar_caso.py casos/<nome>/config.json
-bash scripts/run_caso.sh casos/<nome>
+python scripts/gerar_caso.py build/examples/estudo-local/case/config.json
+DIR_DADOS_AERMET=build/examples/estudo-local/meteorology \
+  bash scripts/run_caso.sh build/examples/estudo-local/case
 ```
 
 O gerador valida finitude, pelo menos dois pontos distintos em cada eixo, limite
@@ -345,9 +356,11 @@ quando um input efetivo muda.
 
 ### 8.6 Pós-processamento
 
+O script `run_caso.sh` já faz o pós-processamento. Execute o validador
+diretamente para conferir a integridade dos arquivos publicados.
+
 ```bash
-python3 scripts/postprocess_caso.py casos/<nome>
-python3 scripts/teste_casos.py casos/<nome>
+python scripts/teste_casos.py --exigir-manifesto build/examples/estudo-local/case
 ```
 
 O parser exige períodos e receptores completos, faz merge `one_to_one` e gera

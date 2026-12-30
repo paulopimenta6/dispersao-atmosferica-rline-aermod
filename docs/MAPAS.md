@@ -1,10 +1,23 @@
 # Mapas de concentração e emissões
 
+[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Ajuda com mapas](AJUDA.md#gráficos-e-mapas)
+
+Um mapa de calor atribui uma cor ao **valor calculado no receptor central**
+de cada célula. Um quadrado vermelho não significa que um sensor mediu
+o mesmo valor em toda a sua área. Use a barra de cores e as unidades da
+variável selecionada.
+
+| O que você tem | Caminho |
+|---|---|
+| O projeto instalado, mas ainda sem compilar | Veja o primeiro mapa abaixo com os resultados já incluídos |
+| A primeira simulação em coordenadas locais | [Posicione a grade para praticar](#posicione-a-grade-para-praticar) |
+| Interesse em dados de uma cidade brasileira | [Execute Copacabana](BRASIL.md) e abra `build/examples/copacabana/case/mapas/mapa.html` |
+| Uma linha de estrada em arquivo geográfico | [Importe a via](#importe-uma-via-e-execute-os-modelos) |
+
 ## Veja o primeiro mapa
 
 Na raiz do projeto, ative o ambiente Python dos [primeiros passos](PRIMEIROS_PASSOS.md).
-O instalador do projeto já inclui as bibliotecas de mapas. Em um ambiente anterior,
-instale o complemento com `python -m pip install -e '.[geo]'`.
+O instalador do projeto já inclui as bibliotecas de mapas. Se precisar, repita `bash .github/scripts/install-python-deps.sh` se faltarem bibliotecas.
 
 ```bash
 make geo-example
@@ -16,6 +29,12 @@ Brasil é **ilustrativa**. Os dados são sintéticos e a via desenhada é fictí
 Para trabalhar com uma estação brasileira e um trecho inventariado, siga o
 [exemplo de Copacabana](BRASIL.md).
 
+Para localizar a pasta, use `xdg-open build/reports/exemplo-geo/mapas`
+no Linux com interface gráfica ou
+`(cd build/reports/exemplo-geo/mapas && explorer.exe .)` no Ubuntu do
+Windows. Dê dois cliques no HTML. Se a tela for pequena, toque no título
+**Dispersão viária** para abrir os controles.
+
 1. Escolha **Ruas**, **Satélite** ou **Sem fundo**. Ajuste a opacidade para enxergar a base.
 2. Selecione uma variável e clique em uma célula para ler o valor e a posição
    do receptor central. Passe o cursor na linha verde para ver a emissão por trecho.
@@ -23,9 +42,33 @@ Para trabalhar com uma estação brasileira e um trecho inventariado, siga o
    **Reproduzir**. A seta aponta para onde o vento sopra. O ângulo indica de onde vem.
 4. Abra **Atlas PDF** para consultar os mapas, a superfície 3D, as emissões e o vento.
 
+**Experimente uma leitura.** Em **Variável**, escolha a média do RLINE.
+Clique em um quadrado. Anote a concentração e as coordenadas mostradas
+no painel. Selecione a máxima horária do RLINE. No mesmo ponto, o máximo
+deve ser pelo menos igual à média. Depois escolha a diferença AERMOD − RLINE.
+Um valor negativo indica uma média maior do RLINE. O cinza indica valor
+indefinido quando a legenda sinaliza dados ausentes.
+
 O navegador usa internet para carregar Leaflet, ruas do OpenStreetMap e imagens
 Esri. Para consulta local sem conexão, use o PDF, os PNGs ou o QGIS. Ao copiar o
 HTML, leve a pasta `mapas` inteira para preservar os links.
+
+## Posicione a grade para praticar
+
+A primeira simulação usa X e Y locais. Por isso, ela gera duas figuras
+em `graficos/` e não cria `mapas/`. Depois de concluir o exercício, você
+pode exportar seus resultados sem repetir os cálculos. Escolha uma pasta
+separada. A origem abaixo é **fictícia**.
+
+```bash
+python scripts/mapas.py exportar build/examples/meu-primeiro-teste/case \
+  --epsg 31983 --origem 333000 7395000 \
+  --saida build/reports/meu-primeiro-mapa
+```
+
+Abra `build/reports/meu-primeiro-mapa/mapas/mapa.html`. Devem aparecer
+25 receptores e 24 horas na opção de evolução horária. Essa exportação
+mantém o caso original e identifica a localização como sintética.
 
 ## Importe uma via e execute os modelos
 
@@ -44,11 +87,22 @@ DIR_DADOS_AERMET=build/examples/clima-geo/meteorology \
 python scripts/teste_casos.py --exigir-manifesto build/examples/via-geo
 ```
 
-Abra `build/examples/via-geo/mapas/mapa.html`. O importador usa o primeiro
+**Confira.** Espere 30 receptores × 24 horas, ou 720 registros horários.
+No último comando o destino é `via-geo` porque o importador grava
+`config.json` diretamente nessa pasta. Abra
+`build/examples/via-geo/mapas/mapa.html`. O importador usa o primeiro
 vértice como origem, arredonda os deslocamentos ao milímetro e cria a grade
 de 30 receptores. A margem mínima e o passo estão em metros. Cada par de
 vértices consecutivos gera uma fonte em cada modelo. Os trechos compartilham
 a largura e os fatores de emissão do arquivo indicado por `--modelo`.
+
+### Se a geometria vier de outro arquivo
+
+Um **sistema de referência** informa como localizar os números das
+coordenadas no planeta. Um **EPSG** é um código que identifica esse sistema.
+O arquivo de entrada deve indicar o sistema original. A opção `--epsg`
+identifica o sistema UTM de destino, com distâncias em metros.
+O código `31983` vale para o fuso do exemplo.
 
 Para substituir a via, use um eixo em GeoJSON, Shapefile com projeção,
 GeoPackage ou extrato local do OpenStreetMap (`.osm` ou `.osm.pbf`).
@@ -57,6 +111,10 @@ para a primeira, `--feicao 1` para a segunda e assim por diante. Use
 `--camada nome` para escolher uma camada interna. Em extratos OSM a camada
 padrão é `lines`. Confira a feição no QGIS antes de usar a geometria.
 O importador usa as dimensões horizontais e as fontes ao nível do solo.
+No primeiro teste, copie o comando de importação acima, troque o caminho
+do GeoJSON pelo seu arquivo e dê um nome novo ao destino. Troque esse nome
+também na execução e na validação. Se o caminho contiver espaços, use aspas
+duplas. Um passo menor cria mais receptores e aumenta o custo do cálculo.
 
 O modo padrão identifica o exemplo como sintético. Use `--dados-reais` apenas
 com geometria, emissões e meteorologia documentadas. Essa opção exige o
@@ -97,15 +155,19 @@ Em um caso próprio, este bloco opcional entra no primeiro nível de
   esses experimentos, é necessário confirmar a origem e a orientação de cada
   campanha. O programa nunca usa o cabeçalho como origem automática.
 
-Depois de alterar a configuração, regenere o caso com
-`python scripts/gerar_caso.py caminho/config.json` e execute-o novamente.
-As entradas dos modelos e o arquivo de metadados controlam a invalidação
-das saídas anteriores.
+Antes de alterar a configuração de uma rodada importante, guarde uma cópia.
+Para a via de exemplo, regenere com
+`python scripts/gerar_caso.py build/examples/via-geo/config.json` e execute
+outra vez os passos de simulação e validação. Mudanças nos arquivos de
+entrada ou na georreferência podem apagar saídas incompatíveis.
 
 ## Sobreponha camadas de contexto
 
 Para exportar uma rodada já processada em outra pasta, use o comando abaixo.
-Troque os caminhos pelos arquivos locais desejados. Cada `--camada` é opcional.
+Os arquivos de municípios, setores, escolas, hospitais e áreas residenciais
+abaixo são exemplos de nomes e não acompanham o repositório. Troque os
+caminhos pelos seus arquivos e retire as linhas que não for usar. Só mantenha
+a barra invertida nas linhas que continuam na seguinte.
 
 ```bash
 python scripts/mapas.py exportar build/examples/via-geo \
@@ -126,9 +188,23 @@ sintético. O caso de origem fica disponível para verificação pelo manifesto.
 
 ## Abra os resultados no QGIS
 
-Arraste `caso.gpkg`, `estatisticas.tif` e `horas.tif` para a janela do QGIS.
-Selecione a camada dos receptores e a da rodovia. Na simbologia do raster,
-escolha uma banda e uma escala de pseudocor. Cada pixel tem um receptor no
+O QGIS é opcional. Se já estiver instalado, abra um projeto vazio e
+entre na pasta `mapas/` do caso escolhido.
+
+1. Arraste `caso.gpkg` para o QGIS. Escolha as camadas `receptores` e
+   `rodovia`. O GeoPackage guarda os pontos, linhas e suas tabelas.
+2. Arraste `estatisticas.tif` para o projeto e coloque essa camada abaixo
+   da rodovia. Um raster é uma grade de células. Cada banda guarda uma
+   variável diferente para a mesma grade.
+3. Abra as propriedades do raster. Em **Simbologia**, escolha a opção de
+   pseudocor de banda única, selecione a banda 2 e aplique uma rampa de
+   cores. Confira se o eixo da estrada aparece sobre a grade.
+4. Abra a tabela de atributos de `receptores`. Compare o valor
+   `rline_ug_m3` com a banda 2 no centro da célula correspondente.
+5. Adicione `horas.tif` para explorar uma hora específica. Alterne a
+   visibilidade dos dois rasters para ver um de cada vez.
+
+Cada pixel tem um receptor no
 centro, com a linha mais ao norte no topo. Os GeoJSON usam longitude e latitude
 em WGS 84. O GeoPackage e os GeoTIFF usam o sistema projetado do caso.
 

@@ -1,8 +1,16 @@
-# Guia do projeto RLINE/AERMET/AERMOD
+# Guia técnico do projeto RLINE, AERMET e AERMOD
 
-> Está começando agora? Siga primeiro o
-> [tutorial passo a passo](PRIMEIROS_PASSOS.md). Este guia explica a arquitetura
-> e pressupõe que você já fez ao menos uma execução do exemplo seguro.
+[Índice](README.md) · [Primeira execução](PRIMEIROS_PASSOS.md) · [Formatos de entrada](FORMATOS_DE_ENTRADA.md)
+
+Esta referência reúne a arquitetura, os comandos de manutenção e os
+resultados históricos. Para uma simulação pequena use o [exercício de
+24 horas](PRIMEIROS_PASSOS.md#6-criar-o-primeiro-exemplo). Para trabalhar
+com modelos já compilados e dados brasileiros, siga [Copacabana](BRASIL.md).
+
+[Arquitetura](#arquitetura) · [Comandos principais](#comandos-principais) ·
+[Rodadas em cópia separada](#rodadas-em-cópia-separada) ·
+[Saídas](#saídas-e-interpretação) · [Casos históricos](#casos-parametrizados) ·
+[Regressão EPA](#regressão-epa)
 
 ## Finalidade e limite da alegação
 
@@ -37,7 +45,7 @@ flowchart LR
     V --> Q[métricas, gráficos e resumo de qualidade]
 ```
 
-Responsabilidades:
+### Onde cada etapa é implementada
 
 | Local | Responsabilidade |
 |---|---|
@@ -45,66 +53,110 @@ Responsabilidades:
 | `rline_pipeline/generation.py` | inputs dos modelos e invalidação de resultados antigos |
 | `rline_pipeline/parsing.py` | estrutura, período, grade, grupo, rede e bijeção |
 | `rline_pipeline/analysis.py` | agregação, merge espacial e métricas |
-| `rline_pipeline/provenance.py` | verificação SHA-256 das baselines históricas |
+| `rline_pipeline/provenance.py` | SHA-256 das referências históricas e dos manifestos das rodadas novas |
+| `rline_pipeline/plotting.py` | tabelas, gráficos e resumo por receptor |
+| `rline_pipeline/spatial.py` | projeção, importação de vias e distâncias |
+| `rline_pipeline/maps.py` e `atlas.py` | camadas geográficas, atlas e mapa interativo |
+| `rline_pipeline/brazil.py` e `scripts/caso_brasil.py` | preparação, execução e comparação de CO em Copacabana |
 | `scripts/lib/run_common.sh` | locks, timeout, staging, publicação e rollback |
 | `scripts/scientific_regression.py` | regressão da variante corrigida contra goldens |
 
-## Instalação e verificação rápida
+## Executáveis
 
-Requisitos: Linux, Python 3.11+, GNU Make, GNU Fortran, `patch`, `flock`,
-`setsid` e `sha256sum`.
+| Componente | Variante | Binário gerado |
+|---|---|---|
+| AERMET v26135 | fonte distribuída no repositório | `build/aermet/aermet` |
+| AERMOD v26135 | fonte distribuída no repositório | `build/aermod/aermod` |
+| RLINE v1.2 | upstream original, sem patches | `build/rline-original/RLINEv1_2_gfortran.x` |
+| RLINE v1.2 | corrigido, release | `build/rline-patched/RLINEv1_2_patched.x` |
+| RLINE v1.2 | corrigido, debug | `build/rline-patched-debug/RLINEv1_2_patched_debug.x` |
+
+O `Makefile` da raiz compila cada modelo em uma árvore isolada sob `build/`.
+Ele não grava objetos, módulos ou executáveis nas árvores de fonte. Os wrappers
+usam por padrão os binários de `build/`; os binários históricos rastreados no
+repositório não são usados implicitamente.
+
+O [instalador do projeto](../.github/scripts/install-python-deps.sh) usa
+`uv==0.12.2`, exporta as dependências `dev` e `geo` do `uv.lock` com
+`--frozen` e instala o projeto em modo editável. Use um ambiente virtual
+ativo. Para conferir os programas do sistema, rode `make doctor`.
+
+## Comandos principais
+
+| Comando | Efeito |
+|---|---|
+| `make doctor` | mostra, sem alterar o computador, quais programas necessários estão disponíveis |
+| `make docs-check` | verifica os links dos guias principais e a presença dos passos essenciais |
+| `make models` | builds isolados de AERMET, AERMOD, RLINE original e RLINE corrigido release |
+| `make model-provenance-check` | identidade SHA-256 dos snapshots locais AERMET, AERMOD e RLINE |
+| `make rline-debug` | RLINE corrigido com checks, inicialização sentinela e traps IEEE |
+| `make test` | suíte rápida, excluindo testes marcados como científicos |
+| `make quality` | Ruff e sintaxe de todos os scripts Shell rastreados ou não ignorados |
+| `make quality-report` | contrato JSON do painel em `build/reports/quality-summary.json` |
+| `make field-report` | três tabelas de comparação com medições, resumo JSON e gráfico `campo.png` em `build/reports/campo/` |
+| `make geo-example` | atlas e mapa interativo da grade sintética com posição ilustrativa em `build/reports/exemplo-geo/mapas/` |
+| `make brasil-example` | 24 horas de CO, mapas e comparação com o MonitorAr-Rio em `build/examples/copacabana/` |
+| `make example-data` | prepara entradas para `build/examples/smoke-crosswind/`, 24 h e 25 receptores |
+| `make scientific-regression` | testes rápidos, casos versionados e regressões EPA em diretórios temporários |
+| `RUN_FULL_PIPELINE=1 make scientific-regression` | acrescenta o pipeline canônico completo e, depois, os quatro casos configurados |
+| `make clean` | **apaga todo o conteúdo de `build/`, inclusive exemplos, mapas e relatórios** |
+
+O relatório científico local é gravado por padrão em
+`build/scientific-regression/scientific-regression-report.json`, com logs no
+mesmo diretório de artefatos.
+
+## Rodadas em cópia separada
+
+Os comandos `bash scripts/run_pipeline.sh` e
+`bash scripts/run_todos_casos.sh` podem substituir arquivos versionados
+em `Caso_Pipeline/` e `casos/`. A primeira opção executa o exemplo
+canônico de 120 horas. A segunda regenera as entradas e executa o lote
+a partir de `caso*_*/config.json`. Para consultar os resultados já
+incluídos sem os recalcular, use apenas `python scripts/teste_casos.py`
+na raiz com o ambiente ativo.
+
+Para repetir as rodadas extensas, crie uma cópia de trabalho separada
+com Git. Ela usa o último commit local e deixa de fora alterações sem
+commit. Escolha uma pasta ainda inexistente. Se a primeira operação
+falhar, pare antes de prosseguir.
 
 ```bash
+git worktree add --detach ~/rline-reproducao HEAD
+```
+
+Em um **novo terminal**, prepare um ambiente nessa cópia. A instalação
+em modo editável ficará vinculada à cópia correta.
+
+```bash
+cd ~/rline-reproducao
+pwd
 python3 -m venv .venv
-. .venv/bin/activate
+source .venv/bin/activate
 bash .github/scripts/install-python-deps.sh
-make model-provenance-check
 make models
-make test
-make quality
-python3 scripts/teste_casos.py
-make quality-report
 ```
 
-`model-provenance-check` fixa a identidade dos snapshots locais. Os manifests
-de AERMET/AERMOD não alegam, sozinhos, igualdade com um ZIP oficial baixado em
-outra data; veja `provenance/README.md`.
-
-## Exemplo pequeno e seguro
-
-O cenário padrão tem 24 horas, vento transversal, rodovia de 200 m e grade 5×5.
-Tudo é gravado sob `build/`, que é descartável e ignorado pelo Git.
+Confirme com `pwd` que o diretório termina em `rline-reproducao`.
+Para o caso canônico, execute e confirme o manifesto.
 
 ```bash
-python3 scripts/gerar_dados_exemplo.py
-bash scripts/run_aermet.sh build/examples/smoke-crosswind/meteorology
-DIR_DADOS_AERMET=build/examples/smoke-crosswind/meteorology \
-  bash scripts/run_caso.sh build/examples/smoke-crosswind/case
-python3 scripts/teste_casos.py build/examples/smoke-crosswind/case
+bash scripts/run_pipeline.sh
+python scripts/teste_casos.py --exigir-manifesto Caso_Pipeline
 ```
 
-Outros cenários: `smoke-near-parallel` exercita a geometria de vento quase
-paralelo e `mixed-diurnal` gera 120 horas. O gerador usa RNG local, semente
-explícita e um manifesto de arquivos. `--replace-generated` só substitui um
-bundle intacto criado pelo próprio gerador; conteúdo modificado é preservado e
-causa falha segura.
-
-## Execução confiável
-
-Os wrappers constroem a rodada em staging, usam lock por destino, impõem timeout
-ao grupo de processos e publicam somente arquivos novos que passam validações
-estruturais. Cada execução gera log e manifesto JSON com hashes. Uma nova rodada
-nunca deve ser apresentada como a baseline histórica versionada.
-
-Para uma regressão publicável, use um worktree descartável e uma revisão limpa:
+Para o lote que compartilha a meteorologia de 120 horas, execute somente
+depois de conferir o caso canônico.
 
 ```bash
-git worktree add --detach /tmp/rline-regression HEAD
-cd /tmp/rline-regression
-bash .github/scripts/install-python-deps.sh
-bash .github/scripts/build-models.sh all
-RUN_FULL_PIPELINE=1 bash .github/scripts/run-scientific-regression.sh
+bash scripts/run_todos_casos.sh
+python scripts/teste_casos.py --exigir-manifesto
 ```
+
+Guarde a cópia até terminar a análise. Os procedimentos de
+[reprodutibilidade](REPRODUCIBILITY.md) detalham os testes científicos.
+A conferência dos arquivos-fonte locais comprova a correspondência com
+os [manifestos do repositório](../provenance/README.md). A auditoria de
+um ZIP externo é um procedimento separado.
 
 ## Saídas e interpretação
 
@@ -135,9 +187,165 @@ RUN_FULL_PIPELINE=1 bash .github/scripts/run-scientific-regression.sh
 - `build/reports/campo/` recebe a comparação com medições dos três experimentos
   após `make field-report`.
 
-Somente integridade estrutural é um gate na comparação entre modelos. Os
+A comparação exige integridade estrutural. Os
 resultados científicos devem ser interpretados conforme
 [`VALIDACAO_CIENTIFICA.md`](VALIDACAO_CIENTIFICA.md).
+
+## Builds e patches do RLINE
+
+`RLINE_v1_2.Source/v1_2/` permanece como snapshot upstream. Antes de preparar
+uma variante corrigida, `make rline-release` ou `make rline-debug` executa
+`sha256sum --check --strict patches/rline-v1.2/UPSTREAM_SHA256.txt`. Os oito
+patches são aplicados, sem fuzz, somente a uma cópia em `build/`:
+
+| Patch | Correção principal |
+|---|---|
+| `0001` | inicializa e valida a velocidade efetiva antes de `sigmaz` |
+| `0002` | remove a singularidade geométrica para vento paralelo e trata convergência/alocação |
+| `0003` | usa índice explícito na via deprimida e inicializa o limite analítico |
+| `0004` | valida meteorologia, I/O e recursos críticos |
+| `0005` | valida o arquivo de controle e suas opções |
+| `0006` | valida fontes e receptores; rejeita fonte nula e segunda barreira não implementada |
+| `0007` | verifica escrita/fechamento das saídas e alocações das médias diárias |
+| `0008` | amplia os caminhos de entrada e saída aceitos pelo RLINE |
+
+Cada build corrigido inclui `BUILD-INFO.txt` com variante, flags, compilador e
+checksums do executável e dos patches. O build debug usa, entre outras opções,
+`-fcheck=all`, `-finit-real=snan` e
+`-ffpe-trap=invalid,zero,overflow`.
+
+## Execução transacional
+
+Os wrappers `run_aermet.sh`, `run_aermod.sh`, `run_rline.sh`, `run_caso.sh` e
+`run_pipeline.sh` compartilham `scripts/lib/run_common.sh`. Eles:
+
+- normalizam caminhos absolutos ou relativos à raiz;
+- adquirem um lock não bloqueante por componente e destino;
+- copiam entradas para um workspace exclusivo ao lado do destino;
+- removem do workspace saídas potencialmente antigas;
+- executam cada comando em um novo grupo de processos;
+- aplicam timeout, `TERM`, período de graça e `KILL` ao grupo inteiro;
+- validam exit code, assinatura e estrutura mínima dos artefatos;
+- copiam cada saída validada para um temporário no filesystem do destino e
+  substituem cada arquivo atomicamente;
+- mantêm backups até o manifesto ser gravado e revertem o conjunto quando a
+  publicação ou o manifesto falha;
+- geram log e manifesto JSON exclusivos em `<destino>/logs/`.
+
+Uma publicação com vários caminhos não é um único snapshot atômico: leitores
+sem lock podem observar substituições intermediárias. Os locks serializam os
+escritores, e falhas tratadas são revertidas; `SIGKILL` e falha de energia não
+são uma transação durável com journal.
+
+O manifesto usa `schema_version: 1` e registra commit/estado do Git, duração,
+exit codes, timeout, checksum do executável, inputs, outputs e log. Os timeouts
+podem ser ajustados por `RUN_TIMEOUT_SECONDS` ou pelas variáveis específicas
+`AERMET_TIMEOUT_SECONDS`, `AERMOD_TIMEOUT_SECONDS` e
+`RLINE_TIMEOUT_SECONDS`. Os wrappers isolados usam 1800 s por comando de modelo;
+`run_pipeline.sh` e `run_caso.sh` usam 7200 s por etapa. O lote
+`run_todos_casos.sh` usa um orçamento agregado de 21600 s e execução sequencial
+por padrão; `MAX_PARALLEL_CASES` habilita paralelismo limitado.
+
+As assinaturas abaixo indicam a ordem dos argumentos. Colchetes marcam
+argumentos opcionais. Para comandos prontos, use o [tutorial](PRIMEIROS_PASSOS.md).
+
+```text
+bash scripts/run_aermet.sh [dir_dados] [bin_aermet]
+bash scripts/run_aermod.sh [dir_rodada] [bin_aermod] [control.inp] [dir_meteorologia]
+bash scripts/run_rline.sh [dir_rodada] [bin_rline] [arquivo.sfc]
+bash scripts/run_caso.sh <dir_caso> [transecto_x] [diretorio_de_logs]
+```
+
+Sem argumentos de binário, os três primeiros wrappers selecionam os executáveis
+de `build/`, e o RLINE selecionado é a variante corrigida release.
+
+## Casos parametrizados
+
+| Caso | Rodovia | `QS` | Largura | Grade | Questão |
+|---|---:|---:|---:|---:|---|
+| `caso1_referencia` | 1000 m | 0,001 | 20 m | 26 x 31 | referência |
+| `caso2_rodovia_curta` | 300 m | 0,001 | 20 m | 21 x 21 | trecho urbano curto |
+| `caso3_emissao_alta` | 1000 m | 0,005 | 20 m | 21 x 21 | emissão cinco vezes maior |
+| `caso4_rodovia_larga` | 1000 m | 0,001 | 40 m | 21 x 21 | largura duas vezes maior |
+
+Os resultados versionados abaixo pertencem ao fluxo histórico com o RLINE
+original. Eles são preservados como baseline; uma execução nova dos wrappers
+usa o RLINE corrigido e deve ser identificada por seu manifesto.
+
+| Caso | máx. AERMOD (µg/m³) | máx. RLINE original (µg/m³) | R²(log) no trecho | razão mediana AERMOD/RLINE |
+|---|---:|---:|---:|---:|
+| caso 1 | 48 966,6 | 154 045,2 | 0,9584 | 0,643 |
+| caso 2 | 48 378,6 | 150 076,9 | 0,9790 | 0,499 |
+| caso 3 | 244 833,0 | 770 226,2 | 0,9638 | 0,581 |
+| caso 4 | 90 142,0 | 256 727,6 | 0,9551 | 0,608 |
+
+## Verificação T1-T8
+
+`python3 scripts/teste_casos.py` procura `casos/*/config.json`.
+Um caso sem resultado também aparece. Para outra pasta, passe o caminho explicitamente.
+
+| Teste | Contrato atual |
+|---|---|
+| T1 | relatório AERMOD concluído, zero erros fatais, horas, grade e receptores completos |
+| T2 | RLINE com todos os receptores e exatamente todos os períodos esperados |
+| T3 | merge AERMOD/RLINE bijetivo e completo (`one_to_one`) |
+| T4 | concentrações finitas e não negativas; zeros são contabilizados |
+| T5 | informação: correlação e R² em log, com número de pares positivos |
+| T6 | informação: FB, NMSE e FAC2 |
+| T7 | informação: mediana e percentil 95 do erro log absoluto |
+| T8 | informação: FB dos 25 maiores valores e concordância/discordância de zeros |
+
+Somente T1–T4 são gates estruturais. T5–T8 caracterizam a intercomparação entre
+modelos e não têm limiar de aprovação pós-hoc. A política versionada está em
+`rline_pipeline/policies/validation-policy-v1.json`.
+
+## Regressão EPA
+
+A regressão científica executa cada caso em diretório temporário, compara todas
+as chaves e colunas de concentração com os arquivos golden e nunca substitui os
+goldens. As variantes corrigida e original são executadas duas vezes por padrão;
+a original é diagnóstica, enquanto a aprovação exige que todas as repetições da
+corrigida permaneçam determinísticas e dentro dos limites.
+
+| Caso | máxima diferença relativa observada | limite |
+|---|---:|---:|
+| Example Case | 1,789152% | 1,9% |
+| CALTRANS | 0,523329% | 0,55% |
+| Idaho Falls | 0,088408% | 0,095% |
+| Raleigh | 0,314472% | 0,33% |
+
+Todos os valores observados estão dentro dos limites documentados em
+`scripts/scientific_regression.py`.
+
+## Integração contínua
+
+- `.github/workflows/ci.yml`: em push, pull request e execução manual, roda a
+  suíte rápida, exige pelo menos 90% de cobertura de linhas, verifica Ruff e
+  Bash e recompila os modelos. Executa o exemplo inicial, a via curva e o
+  caso de Copacabana. Confere os manifestos e testa o mapa no Chrome.
+- `.github/workflows/scientific-regression.yml`: semanal e manual, cria um
+  worktree isolado, executa a regressão completa com `RUN_FULL_PIPELINE=1`,
+  verifica que resultados versionados não mudaram e publica apenas diagnósticos.
+
+## Estrutura principal
+
+```text
+Makefile                         builds e alvos de verificação
+pyproject.toml                   pacote e dependências Python
+rline_pipeline/                  schema, geração, parsing, análise e gráficos
+scripts/                         wrappers e interfaces de linha de comando
+scripts/lib/run_common.sh        locks, timeout, publicação, logs e manifestos
+patches/rline-v1.2/              checksums, oito patches e build corrigido
+tests/                           testes rápidos e fixtures
+.github/workflows/               CI rápida e regressão científica
+Caso_Pipeline/                   pipeline canônico
+casos/                           quatro cenários parametrizados
+RLINE_v1_2.Source/v1_2/          snapshot original do RLINE
+RLINE_v1_2.Example_Cases/        Example Case e golden
+RLINE_v1_2.Evaluation_Data/      CALTRANS, Idaho Falls e Raleigh
+dados/brasil/copacabana/         recorte de dados brasileiros
+build/                           artefatos locais ignorados pelo Git
+```
 
 ## Fontes primárias
 

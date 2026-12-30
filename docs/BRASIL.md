@@ -1,10 +1,25 @@
 # Um dia em Copacabana
 
+[Índice](README.md) · [Instalação](PRIMEIROS_PASSOS.md) · [Como usar o mapa](MAPAS.md)
+
 Quanto monóxido de carbono (CO) um trecho da Rua Barata Ribeiro pode
 acrescentar ao ar perto da estação de Copacabana, no Rio de Janeiro?
 Este exemplo simula 2 de julho de 2013 em 25 pontos. O ponto central
 coincide com a estação. A medição inclui o ar que chega de outras ruas e
 fontes. Os modelos calculam apenas a parcela de um trecho.
+
+## O que já está pronto?
+
+| Arquivo local | O que ele representa |
+|---|---|
+| `dados/brasil/copacabana/estudo.json` | Uma via, os dados da estação, a emissão de CO e as hipóteses de cálculo |
+| `dados/brasil/copacabana/monitorar.csv` | 24 medições horárias locais de CO e meteorologia |
+| `dados/brasil/copacabana/era5.csv` | 25 instantes em horário universal para estimar as condições entre horas |
+
+A **estação** é o local físico de medição. O **receptor central** é o
+ponto de cálculo situado nas mesmas coordenadas. Os outros 24 receptores
+mostram como o resultado varia ao redor desse ponto. Só o ponto central
+entra na tabela de comparação com a estação.
 
 ## Execute na raiz do projeto
 
@@ -17,10 +32,25 @@ A simulação dispensa chamadas às fontes externas.
 make brasil-example
 ```
 
-O comando prepara os dados, roda AERMET, AERMOD e RLINE, confere as saídas e
-gera a comparação. Procure a mensagem final com o caminho de `comparacao.json`.
+Aguarde a mensagem `Relatório em` seguida do caminho para `comparacao.json`.
+Depois confira a rodada.
+
+```bash
+python scripts/teste_casos.py --exigir-manifesto build/examples/copacabana/case
+head -n 3 build/examples/copacabana/comparacao.csv
+```
+
+Procure 25 receptores, 24 períodos, 600 linhas de modelo e a aprovação
+estrutural. Na segunda saída, aparecem os nomes das colunas e duas das
+24 linhas da estação.
+
+O comando `make brasil-example` prepara os dados, roda AERMET, AERMOD e RLINE, confere as saídas e
+gera a comparação.
 Cada execução usa uma pasta nova. Para repetir preservando a primeira, use
 `make brasil-example BRASIL_DIR=build/examples/copacabana-02`.
+
+Se escolher `copacabana-02`, substitua `copacabana` por esse nome
+nos caminhos de saída. Mantenha a pasta de origem em `dados/brasil/`.
 
 ## Explore a pasta `build/examples/copacabana/`
 
@@ -33,14 +63,48 @@ Cada execução usa uma pasta nova. Para repetir preservando a primeira, use
 | Conferir a emissão, a grade e a estação | `case/config.json` |
 | Consultar os registros enviados ao AERMET | `meteorology/ONSITE.MET` |
 
+Para abrir a pasta no Linux com interface gráfica, execute
+`xdg-open build/examples/copacabana`. No Ubuntu do Windows use
+`(cd build/examples/copacabana && explorer.exe .)`.
+Dentro de `case`, abra `mapas` e dê dois cliques em `mapa.html`.
+
+![Atlas do exemplo de Copacabana. Nove painéis com médias, máximas, percentis e diferenças. A linha tracejada marca o trecho modelado.](exemplos/atlas-copacabana.png)
+
+*Comece pelos dois painéis superiores à esquerda. Eles mostram médias do
+mesmo período. Leia o número de cada legenda, pois as escalas são diferentes.
+Os demais painéis destacam máximas, percentis e diferenças.*
+
+## Compare a primeira hora com o dia inteiro
+
 No [mapa](MAPAS.md), selecione **RLINE · evolução horária**. Compare a
 leitura do centro com `rline_trecho_ug_m3` na mesma hora do CSV. A coluna
 `co_ambiente_ug_m3` traz a medição convertida. A coluna `diferenca_ug_m3`
 subtrai o ambiente da contribuição simulada. Um resultado negativo indica
 que a medição foi maior. O AERMOD fornece apenas a média do período.
 
-Para conferir a integridade dos arquivos selados da simulação use
-`python scripts/teste_casos.py --exigir-manifesto build/examples/copacabana/case`.
+Abra `comparacao.csv` [como tabela](RESULTADOS.md#3-confirme-o-gráfico-na-tabela)
+e localize a primeira linha. Neste exemplo, o horário local **00h30**
+está associado a **H01** no mapa. Para conferir a leitura, selecione a
+primeira hora e clique na célula central, próxima de latitude −22,9650°
+e longitude −43,1805°. Uma execução com os dados incluídos produziu
+os seguintes números arredondados.
+
+| O que foi calculado | Primeira hora | Média das 24 horas |
+|---|---:|---:|
+| CO ambiente da estação, convertido em µg/m³ | 23,33 | 228,16 |
+| CO do trecho pelo RLINE, em µg/m³ | 287,36 | 211,06 |
+| CO do trecho pelo AERMOD, em µg/m³ | Sem saída horária | 111,82 |
+
+Na primeira hora, a diferença RLINE menos ambiente é **+264,03 µg/m³**.
+Na média do dia ela é **−17,10 µg/m³**. As diferenças positivas e negativas
+podem se compensar. A média dos valores absolutos das diferenças horárias
+foi **240,15 µg/m³**. Consulte `comparacao.json` para ler esses indicadores.
+
+**Atenção aos sinais.** Em `comparacao.csv`, a conta é RLINE do trecho
+menos CO ambiente. Em `case/receptores.csv`, a diferença é AERMOD menos
+RLINE. Em ambos, confira as unidades antes de comparar. O valor em
+`co_ppm` precisa de conversão para µg/m³.
+
 O JSON da comparação registra separadamente as assinaturas dos três arquivos
 de origem, do manifesto da rodada e do CSV.
 

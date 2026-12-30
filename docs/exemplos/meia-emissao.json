@@ -1,0 +1,19 @@
+{
+  "comprimento": 200,
+  "descricao": "Cenário sintético com metade da emissão e a mesma grade de 25 receptores",
+  "grid": {
+    "xdelta": 50,
+    "xini": 0,
+    "xn": 5,
+    "ydelta": 50,
+    "yini": -100,
+    "yn": 5
+  },
+  "nome": "metade-da-emissao",
+  "periodos_esperados": 24,
+  "qs": 0.0005,
+  "schema_version": 1,
+  "transecto_x": 100,
+  "width": 20,
+  "y_rodovia": 0
+}

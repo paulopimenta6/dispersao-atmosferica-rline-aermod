@@ -1,101 +1,113 @@
-# Primeiros passos: do zero aos primeiros gráficos
+# Primeiros passos com o RLINE
 
-Bem-vindo! Este guia foi escrito para quem está começando e talvez nunca tenha
-compilado um programa, usado Python ou trabalhado com modelos atmosféricos.
-Você não precisa entender Fortran para completar o tutorial.
+[Índice](README.md) · [Ajuda com erros](AJUDA.md) · [Leitura dos gráficos](RESULTADOS.md)
 
-Ao final, você terá executado um exemplo pequeno e encontrará:
+Você vai simular **um dia em uma estrada de 200 metros**. Ao terminar,
+vai conseguir apontar onde cada modelo estimou a maior concentração, abrir
+os gráficos e conferir a tabela. O exercício usa **dados sintéticos**,
+criados para aprender a usar o programa. Eles não servem para decisões
+ambientais ou regulatórias.
 
-- dois cálculos de concentração, um do AERMOD e outro do RLINE;
-- uma validação que informa se os arquivos ficaram completos;
-- dois gráficos em PNG;
-- logs e manifests que registram o que foi executado.
+Você precisa de um computador com Linux ou Windows com Ubuntu no WSL 2,
+internet para a instalação e permissão para instalar programas. O exemplo
+já traz o necessário para criar a estrada e o vento. Você pode deixar o
+QGIS, o Excel e os arquivos meteorológicos próprios para depois.
 
-Reserve aproximadamente 15 minutos para preparar o computador e alguns minutos
-para compilar e executar. A duração depende da máquina e da internet.
+| Estou nesta situação | Começo aqui |
+|---|---|
+| Nunca usei o terminal | [Abrir o terminal](#1-abrir-o-terminal) |
+| Já tenho Linux e Git | [Instalar os pré-requisitos](#2-instalar-os-pré-requisitos) |
+| Já instalei e fechei a janela | [Voltar ao projeto](#voltar-ao-projeto) |
+| Já compilei os modelos | [Criar o primeiro exemplo](#6-criar-o-primeiro-exemplo) |
+| Só quero conhecer o resultado | [Ver os gráficos explicados](RESULTADOS.md) |
 
-## 1. Antes de começar: o mapa da viagem
+## 1. Abrir o terminal
 
-Imagine que queremos descobrir como a fumaça de uma rodovia se espalharia:
+O terminal é a janela onde você digita instruções e lê as respostas do
+computador. O projeto começa nessa janela. As figuras serão abertas depois.
 
-```mermaid
-flowchart LR
-    A[1. Preparar o computador] --> B[2. Baixar o projeto]
-    B --> C[3. Instalar pacotes Python]
-    C --> D[4. Compilar os modelos]
-    D --> E[5. Criar um exemplo sintético]
-    E --> F[6. Preparar o tempo com AERMET]
-    F --> G[7. Calcular com AERMOD e RLINE]
-    G --> H[8. Conferir e abrir os gráficos]
+### Ubuntu ou outro Linux
+
+Abra **Terminal** no menu de aplicativos. No Ubuntu também pode usar
+**Ctrl + Alt + T**. As instruções de instalação abaixo usam o Ubuntu.
+Quem usa outra distribuição pode conferir a lista de ferramentas na etapa 2.
+
+### Windows
+
+O WSL 2 permite usar o Linux dentro do Windows. Se você já tem um Ubuntu
+com Python 3.11 ou mais recente, abra esse aplicativo e siga para a etapa 2.
+
+1. No menu Iniciar procure **PowerShell**. Clique com o botão direito e
+   escolha **Executar como administrador**.
+2. Confira as distribuições disponíveis.
+
+```powershell
+wsl --list --online
 ```
 
-O exemplo é deliberadamente pequeno: uma rodovia reta de 200 metros, uma grade
-de 5 × 5 pontos e 24 horas de meteorologia sintética. Tudo que ele cria fica em
-`build/`, uma pasta descartável. Os casos históricos do repositório não são
-alterados.
+3. Se a lista mostrar `Ubuntu-24.04`, instale essa opção. Se o Windows
+   ainda não tiver o WSL, o comando `wsl --install` também instala o Ubuntu
+   padrão. Escolha apenas uma das formas de instalação. Consulte o
+   [guia da Microsoft](https://learn.microsoft.com/pt-br/windows/wsl/install).
 
-### Três avisos importantes
+```powershell
+wsl --install -d Ubuntu-24.04
+```
 
-1. **Use Linux.** No Windows, use Ubuntu dentro do WSL 2; não execute os scripts
-   diretamente no PowerShell.
-2. **Não use os dados sintéticos em decisões ambientais ou regulatórias
-   reais.** Eles servem para aprender e testar o software.
-3. **Digite os comandos na ordem apresentada.** Execute uma caixa por vez e só
-   avance quando aparecer o ponto de conferência indicado.
+4. Reinicie se o Windows pedir. Abra o **Ubuntu** instalado no menu Iniciar.
+   Crie o nome de usuário e a senha do Linux quando solicitados. Guarde a
+   senha para instalar os pacotes. Para conferir a versão do WSL, rode
+   `wsl -l -v` no PowerShell e procure o número `2` na coluna de versão.
+5. Daqui em diante use o **terminal do Ubuntu**, inclusive para baixar o
+   projeto. Mantenha os arquivos na pasta pessoal do Linux.
 
-Nos exemplos abaixo, o símbolo `$` representa o terminal. Não digite esse
-símbolo. Linhas terminadas em `\` formam um único comando e podem ser copiadas
-em conjunto.
+No macOS, use uma máquina virtual com Linux. Os scripts dependem de
+ferramentas do Linux como `flock` e `setsid`.
 
-## 2. Abrir um terminal Linux
+### Como seguir os blocos de comandos
 
-### Se você já usa Ubuntu ou outra distribuição Linux
+- Copie somente o texto dentro da caixa de comando. No terminal Linux, tente
+  **Ctrl + Shift + V** para colar. Pressione **Enter** para executar.
+- Execute as linhas em ordem. Se uma linha termina em `\`, cole junto a
+  linha seguinte. A barra une as duas partes de um único comando.
+- Espere o terminal voltar a aceitar digitação. Uma mensagem com `ERRO`,
+  `[FALTA]`, `[FAIL]` ou `Traceback` pede uma pausa. Consulte a
+  [ajuda](AJUDA.md) antes de avançar.
+- `pwd` mostra onde você está, `ls` lista arquivos, `cd` muda de pasta
+  e `cat` mostra o conteúdo de um arquivo de texto. O símbolo `~`
+  representa sua pasta pessoal. O Linux diferencia maiúsculas e minúsculas.
 
-Abra o aplicativo chamado **Terminal** e vá para a seção 3.
+## 2. Instalar os pré-requisitos
 
-### Se você usa Windows 10 ou 11
-
-O projeto depende de ferramentas Linux. A forma recomendada é o WSL 2:
-
-1. Abra o **PowerShell como administrador**.
-2. Execute `wsl --install`.
-3. Reinicie o computador se o Windows solicitar.
-4. Abra o aplicativo **Ubuntu** e crie o usuário e a senha Linux solicitados.
-5. A partir deste ponto, execute todo o tutorial no terminal Ubuntu.
-
-As etapas e os requisitos atuais estão na
-[documentação oficial do WSL](https://learn.microsoft.com/pt-br/windows/wsl/install).
-Em computador corporativo, talvez seja necessária a ajuda do administrador.
-
-> O macOS não é um ambiente suportado diretamente: os wrappers usam comandos
-> Linux como `flock` e `setsid`. Use uma máquina virtual Linux se necessário.
-
-## 3. Instalar os pré-requisitos
-
-No Ubuntu ou Ubuntu/WSL, execute:
+No Ubuntu, atualize a lista de pacotes. O comando `sudo` pede autorização
+para instalar programas no sistema. Ao digitar a senha, os caracteres
+ficam invisíveis. Digite normalmente e pressione **Enter**.
 
 ```bash
 sudo apt update
-sudo apt install -y git make gfortran patch python3 python3-venv python3-pip util-linux coreutils
 ```
 
-`sudo` poderá pedir a senha criada no Linux. Enquanto você digita a senha, nada
-aparece na tela; isso é normal. Pressione Enter ao terminar.
+```bash
+sudo apt install git make gfortran patch python3 python3-venv python3-pip util-linux coreutils findutils
+```
 
-O que foi instalado:
+Confira a lista que o Ubuntu apresenta e confirme a instalação. O Git baixa
+o projeto. O Python prepara arquivos e gráficos. O Make, o compilador
+Fortran e o `patch` constroem os programas. Os outros pacotes ajudam a
+verificar arquivos e a controlar as execuções.
 
-| Programa | Para que serve aqui |
-|---|---|
-| Git | baixa o projeto e identifica sua versão |
-| Python | gera entradas, confere resultados e cria gráficos |
-| GNU Make | coordena a compilação |
-| GNU Fortran | transforma os fontes dos modelos em programas executáveis |
-| `patch` | aplica correções auditáveis ao RLINE em uma cópia temporária |
-| `util-linux` e `coreutils` | fornecem locks, caminhos, hashes e limites de tempo |
+```bash
+python3 --version
+```
 
-## 4. Baixar o projeto
+**Confira antes de continuar.** O projeto exige Python **3.11 ou mais recente**.
+O [Ubuntu 24.04 oferece o Python 3.12](https://packages.ubuntu.com/noble/python3-venv).
+Para versões anteriores a 3.11, siga a [orientação sobre Python](AJUDA.md#python-antigo).
+Use os comandos restantes com o seu usuário comum.
 
-Escolha uma pasta de trabalho. Este exemplo usa sua pasta pessoal Linux:
+## 3. Baixar o projeto
+
+Na primeira instalação, execute uma linha de cada vez.
 
 ```bash
 cd ~
@@ -103,73 +115,62 @@ git clone https://github.com/paulopimenta6/rline_and_documentation.git
 cd rline_and_documentation
 ```
 
-Se você já havia baixado o projeto, não rode `git clone` outra vez. Entre na
-pasta existente com `cd caminho/para/rline_and_documentation`.
-
-### Ponto de conferência 1
+Já tem a pasta? Entre diretamente nela. Se estiver em outro local, abra a
+pasta no gerenciador de arquivos e escolha **Abrir no terminal**. Chamada
+de **raiz do projeto**, essa é a pasta que contém `README.md`, `Makefile`
+e `scripts/`. Execute os próximos comandos a partir dela.
 
 ```bash
 pwd
-ls README.md Makefile
+ls README.md Makefile scripts/verificar_ambiente.sh
 bash scripts/verificar_ambiente.sh
 ```
 
-O último comando apenas examina o computador. Quando tudo estiver disponível,
-ele termina com:
+**Confira.** Os três nomes devem aparecer e o diagnóstico deve terminar
+com **Ambiente básico pronto**. Ele apenas verifica os programas básicos.
+Ainda faltam as bibliotecas Python e os modelos.
 
-```text
-✅ Ambiente básico pronto. Continue em docs/PRIMEIROS_PASSOS.md.
-```
+## 4. Preparar o Python
 
-Se aparecer `[FALTA]`, volte à seção 3 e confira o pacote indicado.
-
-## 5. Criar o ambiente Python do projeto
-
-Um ambiente virtual é uma “caixa” que guarda as bibliotecas deste projeto sem
-misturá-las com outros programas Python do computador.
+Crie um ambiente virtual. Essa pasta, chamada `.venv`, guarda os pacotes
+Python do projeto separados dos outros programas do computador.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -c "import sys; print(sys.executable)"
+```
+
+**Confira.** O caminho impresso deve terminar em `/.venv/bin/python`.
+Às vezes aparece `(.venv)` no início da linha do terminal. Instale as
+dependências com o ambiente ativo. O instalador já inclui os pacotes de mapas.
+
+```bash
 bash .github/scripts/install-python-deps.sh
 ```
 
-Depois de `source`, é comum o terminal mostrar `(.venv)` antes do cursor. A
-instalação baixa pacotes da internet e pode demorar alguns minutos.
-
-### Ponto de conferência 2
-
 ```bash
-python --version
 python -m pip check
+python -c "import rline_pipeline, geopandas, rasterio, folium; print('Bibliotecas prontas')"
 ```
 
-O Python deve ser 3.11 ou mais recente e `pip check` deve informar que não há
-dependências quebradas.
+**Confira.** Procure `No broken requirements found` e `Bibliotecas prontas`.
+Se o primeiro comando funcionar e o segundo falhar, consulte
+[problemas de instalação](AJUDA.md). Para uma instalação que já funciona,
+basta reativar o ambiente ao voltar.
 
-Sempre que abrir um terminal novo para trabalhar no projeto, repita:
+## 5. Compilar os modelos
 
-```bash
-cd ~/rline_and_documentation
-source .venv/bin/activate
-```
-
-Para sair do ambiente virtual, use `deactivate`.
-
-## 6. Compilar os modelos
-
-“Compilar” significa criar os programas executáveis a partir dos códigos-fonte.
-Você só precisa repetir esta etapa depois de limpar `build/` ou alterar fontes.
+Compilar transforma os arquivos de código em programas que o computador
+consegue executar. O projeto realiza essa tarefa com um comando.
 
 ```bash
 make models
 ```
 
-Antes da compilação, o projeto confere os hashes dos fontes. Mensagens de
-compilação e alguns avisos Fortran podem aparecer. Um aviso não é
-necessariamente uma falha; uma falha encerra o comando com `Error` ou `ERRO`.
-
-### Ponto de conferência 3
+Podem aparecer muitas linhas. Aguarde o término. Se o Make informar um erro,
+procure a primeira falha antes de continuar. Confira os três programas que
+o exercício usa.
 
 ```bash
 ls -lh build/aermet/aermet \
@@ -177,269 +178,176 @@ ls -lh build/aermet/aermet \
   build/rline-patched/RLINEv1_2_patched.x
 ```
 
-Os três caminhos devem existir. Não mova esses arquivos: os scripts já sabem
-onde encontrá-los.
+| Programa | Função nesta atividade |
+|---|---|
+| AERMET | Prepara vento, temperatura e outras condições de cada hora |
+| AERMOD | Calcula a concentração média do período com a fonte viária RLINE |
+| RLINE v1.2 corrigido | Calcula a concentração hora a hora em cada ponto |
 
-## 7. Criar um exemplo seguro
+O comando também compila uma versão original do RLINE para estudos de
+reprodução. O exercício escolhe a versão corrigida automaticamente.
+Você pode repetir `make models` quando os programas faltarem ou o código mudar.
 
-Vamos chamar a primeira experiência de `meu-primeiro-teste`:
+## 6. Criar o primeiro exemplo
+
+Um **caso** reúne os dados de uma simulação. Um **receptor** é um ponto
+onde queremos estimar a concentração. A **grade** é o conjunto desses pontos.
+Nesta atividade a estrada segue a linha central da grade.
+
+```text
+                 X em metros
+             0    50   100   150   200
+Y =  100     •     •     •     •     •
+Y =   50     •     •     •     •     •
+Y =    0     •─────•─────●─────•─────•   eixo da estrada
+Y =  -50     •     •     •     •     •
+Y = -100     •     •     •     •     •
+
+● ponto central em X = 100 m e Y = 0 m
+```
+
+Os pontos distam 50 m dos seus vizinhos na horizontal ou vertical.
+Temos 5 linhas de 5 pontos, totalizando **25 receptores**. As coordenadas
+são locais. Este exercício não posiciona a via em uma cidade real.
 
 ```bash
 python scripts/gerar_dados_exemplo.py --name meu-primeiro-teste
 ```
 
-O comando cria duas partes:
+O programa cria uma pasta nova. Se ela já existir, siga a
+[orientação para repetir um caso](AJUDA.md#destino-existente).
 
 ```text
 build/examples/meu-primeiro-teste/
-├── meteorology/     dados sintéticos e controles do AERMET
-├── case/            rodovia, emissão e receptores
-├── EXECUCAO.md      comandos específicos deste exemplo
-└── example-manifest.json
+├── EXECUCAO.md                 comandos para este exemplo
+├── example-manifest.json       registro dos arquivos iniciais
+├── meteorology/                meteorologia e controles do AERMET
+└── case/                       estrada, emissão e receptores
+    └── config.json             configuração usada para gerar o caso
 ```
-
-O manifesto contém os hashes dos arquivos iniciais. Ele funciona como o lacre
-de uma caixa: se alguém alterar o conteúdo, o gerador não o sobrescreve por
-engano.
-
-### Ponto de conferência 4
 
 ```bash
 cat build/examples/meu-primeiro-teste/meteorology/synthetic-data-qa.json
 ```
 
-Procure por `"synthetic": true` e `"periods": 24`.
+**Confira.** Procure `"synthetic": true` e `"periods": 24`. Até aqui o
+projeto apenas preparou arquivos de entrada.
 
-## 8. Preparar a meteorologia com AERMET
-
-O AERMET recebe as observações meteorológicas do exemplo e cria os arquivos que
-os dois modelos entendem:
+## 7. Preparar a meteorologia
 
 ```bash
 bash scripts/run_aermet.sh build/examples/meu-primeiro-teste/meteorology
 ```
 
-### Ponto de conferência 5
+O AERMET confere as observações e prepara dois arquivos. O de superfície
+(`.SFC`) é usado pelos dois modelos. O de perfil vertical (`.PFL`) também
+é necessário para o AERMOD.
 
-No fim da saída, procure:
-
-```text
->>> AERMET OK: ONSITE.SFC e ONSITE.PFL publicados
-```
-
-Os arquivos estarão em:
+**Confira.** Procure a mensagem `AERMET OK: ONSITE.SFC e ONSITE.PFL publicados`.
+Verifique se ambos existem e têm conteúdo.
 
 ```bash
 ls -lh build/examples/meu-primeiro-teste/meteorology/ONSITE.SFC \
   build/examples/meu-primeiro-teste/meteorology/ONSITE.PFL
 ```
 
-## 9. Executar AERMOD, RLINE e os gráficos
+## 8. Calcular a dispersão
 
-Agora informamos onde está a meteorologia e executamos o caso:
+Cole as duas linhas abaixo juntas. A primeira escolhe a meteorologia de 24
+horas para esta execução. A segunda inicia os modelos e a criação dos gráficos.
+Se omitir a primeira, o script pode procurar a meteorologia de outro caso.
 
 ```bash
 DIR_DADOS_AERMET=build/examples/meu-primeiro-teste/meteorology \
   bash scripts/run_caso.sh build/examples/meu-primeiro-teste/case
 ```
 
-Esse script executa AERMOD e RLINE, confere suas saídas e cria os gráficos. O
-trabalho acontece primeiro em uma área temporária; arquivos incompletos não são
-publicados como se fossem resultados válidos.
+**Confira.** Aguarde `CASO CONCLUIDO E PUBLICADO` e o caminho da pasta
+`meu-primeiro-teste/case`. Guarde o caminho mostrado em `Log exclusivo`.
+Esse arquivo guarda detalhes da execução.
 
-### Ponto de conferência 6
+## 9. Conferir a rodada
 
-Procure a mensagem:
-
-```text
-=== CASO CONCLUIDO E PUBLICADO: .../meu-primeiro-teste/case ===
-```
-
-Se ela apareceu, a execução dos modelos foi concluída.
-
-## 10. Conferir o resultado
-
-Execute o validador:
+Use o comando com o caminho completo do caso. Sem esse caminho, o validador
+procura os exemplos históricos do projeto.
 
 ```bash
-python scripts/teste_casos.py build/examples/meu-primeiro-teste/case
+python scripts/teste_casos.py --exigir-manifesto build/examples/meu-primeiro-teste/case
 ```
 
-O final esperado é:
+O **manifesto** registra códigos de verificação do conteúdo, chamados hashes.
+A verificação recalcula cada hash para detectar se algum arquivo mudou.
+Procure estas informações no texto exibido.
+
+| O que aparece | O que conferir |
+|---|---|
+| `[PASS]` em T1 a T4 | Ambos os modelos concluíram o cálculo nos 25 pontos, com valores finitos e não negativos |
+| `Integridade da rodada verificada` | Os arquivos conferidos correspondem ao manifesto |
+| `600 linhas` em T2 | 25 receptores × 24 horas de dados do RLINE |
+| `[INFO]` em T5 a T8 | São estatísticas sobre as diferenças entre os dois modelos |
+| `[FAIL]` | Pare e consulte a primeira falha na [ajuda](AJUDA.md) |
+
+A mensagem de sucesso termina assim.
 
 ```text
 Casos reportados: 1/1
 VALIDACAO ESTRUTURAL APROVADA; INTERCOMPARACAO REPORTADA SEM GATE CIENTIFICO
 ```
 
-Como ler a saída:
+Isso confirma que os arquivos estão completos e coerentes. Para saber se
+o cenário representa uma via real, seria necessário avaliar os dados de entrada,
+as hipóteses e observações independentes.
 
-| Sinal | Significado |
-|---|---|
-| `[PASS] T1–T4` | os programas terminaram e os arquivos têm estrutura coerente |
-| `[INFO] T5–T8` | medidas para comparar os modelos; não são aprovação ou reprovação |
-| `[FAIL]` | a execução está incompleta ou inconsistente; leia a mensagem ao lado |
-
-AERMOD e RLINE não são duas cópias do mesmo programa. Portanto, valores
-diferentes entre eles não significam automaticamente que um esteja “errado”.
-
-## 11. Ver os primeiros gráficos
-
-Liste os gráficos:
-
-```bash
-ls -lh build/examples/meu-primeiro-teste/case/graficos/
-```
-
-Você encontrará:
-
-- `conc_periodo_rline.png` mostra o mapa do AERMOD e o perfil dos dois modelos ao atravessar a rodovia.
-- `conc_aermod_vs_rline.png` mostra onde os modelos diferem. No mapa, o vermelho indica que o AERMOD calculou uma concentração maior e o azul indica que o RLINE calculou uma concentração maior. No painel central, os pontos positivos entre as linhas ½× e 2× contam para a fração chamada FAC2.
-
-Em um Linux com interface gráfica, tente:
-
-```bash
-xdg-open build/examples/meu-primeiro-teste/case/graficos/conc_aermod_vs_rline.png
-```
-
-No WSL, também é possível abrir a pasta pelo Explorador de Arquivos do Windows
-e navegar até `build/examples/meu-primeiro-teste/case/graficos/`.
-
-O resumo em texto pode ser lido no terminal:
+## 10. Abrir os resultados
 
 ```bash
 cat build/examples/meu-primeiro-teste/case/resumo.txt
+ls build/examples/meu-primeiro-teste/case/graficos
 ```
 
-Leia primeiro a linha **Pico** do modelo de interesse. Ela indica a posição
-em metros onde a maior concentração média ocorreu. Abra `case/receptores.csv`
-em uma planilha e procure as mesmas coordenadas em `x_m` e `y_m`. Cada linha
-corresponde a um ponto da grade. `sobre_pista` indica se o ponto está na faixa
-da rodovia. `distancia_ao_segmento_m` mede a distância até o eixo do trecho,
-inclusive além das extremidades. As concentrações estão em µg/m³. Uma diferença
-positiva significa que o AERMOD calculou um valor maior naquele ponto.
-Quando a concentração do RLINE é zero, a célula da razão fica vazia.
+Procure as linhas `Pico AERMOD` e `Pico RLINE` no resumo. Elas localizam
+a maior **média do período** entre os pontos da grade. Examine também a
+parte de avisos no fim do texto.
 
-Para compartilhar a rodada, copie a pasta `case` inteira. O arquivo
-`rodada-manifest.json` permite verificar a cópia, inclusive a meteorologia e os
-gráficos. A partir da raiz do projeto, substitua o caminho abaixo pelo da cópia.
+**No Linux com interface gráfica**, abra a pasta pelo gerenciador de arquivos
+ou execute o comando abaixo se tiver `xdg-open` disponível.
 
 ```bash
-python scripts/teste_casos.py --exigir-manifesto build/examples/meu-primeiro-teste/case
+xdg-open build/examples/meu-primeiro-teste/case/graficos
 ```
 
-Se aparecer um erro de hash, a mensagem identifica o arquivo que difere da
-rodada registrada. Consulte os avisos em `resumo.txt` e o log detalhado em
-`case/logs/`. A expressão “indisponível” ao lado de uma correlação significa
-que os dados desse caso não permitem calculá-la.
-
-Se o resumo mostrar `numerical integrations did not converge`, o RLINE
-terminou alguns cálculos antes de atingir a precisão pedida. A contagem pode
-incluir várias horas do mesmo receptor. Antes de interpretar um pico, confira
-os pontos e horários envolvidos. [Como investigar o alerta](VALIDACAO_CIENTIFICA.md#investigar-um-alerta-de-convergência)
-
-## 12. O que é seguro apagar ou repetir?
-
-Tudo em `build/` é reconstruível. Para limpar todos os programas compilados,
-exemplos e relatórios locais:
+**No Ubuntu dentro do Windows**, abra a pasta no Explorador com o comando
+abaixo. Os parênteses mantêm o terminal na raiz do projeto quando o comando
+terminar. A [Microsoft explica como acessar os arquivos do Linux](https://learn.microsoft.com/pt-br/windows/wsl/filesystems).
 
 ```bash
-make clean
+(cd build/examples/meu-primeiro-teste/case/graficos && explorer.exe .)
 ```
 
-Depois disso, será necessário executar `make models` novamente.
+Dê dois cliques em `conc_periodo_rline.png`. Em seguida abra
+`conc_aermod_vs_rline.png`. Se estiver em um servidor sem interface gráfica,
+copie a pasta do exemplo para um computador com leitor de imagens.
 
-Se quiser fazer outra experiência sem limpar nada, escolha outro nome:
+**Você terminou a primeira rodada.** Compare o que encontrou com os
+[gráficos explicados e a tabela do exercício](RESULTADOS.md). Os mapas sobre
+ruas e satélite são uma etapa opcional do [exemplo brasileiro](BRASIL.md).
 
-```bash
-python scripts/gerar_dados_exemplo.py \
-  --scenario smoke-near-parallel \
-  --name meu-segundo-teste
-```
+## Voltar ao projeto
 
-Não use `--replace-generated` depois de executar um caso: a pasta terá novos
-resultados e logs, e a proteção recusará a substituição. Um nome novo é a opção
-mais simples e segura.
-
-## 13. Problemas comuns
-
-### `python3: command not found` ou `gfortran: command not found`
-
-O requisito não foi instalado. Repita a seção 3 e depois rode
-`bash scripts/verificar_ambiente.sh`.
-
-### `No module named ...`
-
-O ambiente virtual não está ativo ou as dependências não foram instaladas:
+Depois que o terminal voltar a aceitar comandos, você pode sair do ambiente
+com `deactivate` e fechar a janela. Ao voltar, abra o terminal Linux e execute
+as duas linhas abaixo se seguiu o local de instalação sugerido.
 
 ```bash
+cd ~/rline_and_documentation
 source .venv/bin/activate
-bash .github/scripts/install-python-deps.sh
 ```
 
-### `destino ja existe`
+- Se já simulou, retome na [conferência da rodada](#9-conferir-a-rodada).
+- Se só criou os arquivos de entrada, avance para [preparar a meteorologia](#7-preparar-a-meteorologia).
+- Para uma experiência diferente, siga [Meu primeiro caso](MEU_CASO.md).
 
-O nome do exemplo já foi usado. Escolha outro valor para `--name`. Essa recusa
-evita apagar resultados sem querer.
-
-### `binario ... nao encontrado`
-
-Execute `make models`. Se a compilação falhar, procure a primeira linha contendo
-`Error` ou `ERRO`, pois mensagens posteriores podem ser apenas consequência.
-
-### `ja existe uma execucao ... no destino`
-
-Outro processo pode estar trabalhando na mesma pasta. Espere a execução
-terminar. Se nenhum processo estiver ativo, preserve os logs e peça ajuda antes
-de remover arquivos de lock manualmente.
-
-### Aviso sobre `.config/matplotlib` não gravável
-
-O Matplotlib cria um cache temporário e normalmente continua funcionando. Para
-definir um cache dentro de `build/`, execute antes do comando Python:
-
-```bash
-export MPLCONFIGDIR="$PWD/build/matplotlib-cache"
-mkdir -p "$MPLCONFIGDIR"
-```
-
-### O terminal parece parado
-
-Modelos Fortran podem ficar alguns minutos sem imprimir novas linhas. Não feche
-o terminal imediatamente. Os wrappers possuem limites de tempo e registrarão
-uma mensagem clara se uma etapa expirar.
-
-## 14. Glossário sem jargão
-
-| Palavra | Significado neste projeto |
-|---|---|
-| concentração | quantidade calculada de poluente em um ponto |
-| emissão | quantidade de poluente liberada pela rodovia |
-| receptor | ponto do mapa onde a concentração é calculada |
-| grade | conjunto organizado de receptores |
-| meteorologia | vento, temperatura, turbulência e outras condições do tempo |
-| cenário/caso | uma combinação de rodovia, emissão, grade e período |
-| modelo | programa que representa matematicamente a dispersão |
-| pipeline | sequência automatizada das etapas |
-| build | pasta descartável com programas e resultados gerados |
-| hash | impressão digital usada para detectar alteração de arquivo |
-| manifesto | registro dos arquivos, versões e hashes de uma execução |
-| baseline/golden | resultado de referência preservado para detectar mudanças |
-| log | diário textual de uma execução |
-
-## 15. Próximo passo
-
-Depois de concluir o exemplo:
-
-- para entender cada campo de entrada, leia
-  [Formatos de entrada](FORMATOS_DE_ENTRADA.md);
-- para entender PASS, INFO e métricas, leia
-  [Validação científica](VALIDACAO_CIENTIFICA.md);
-- para criar um caso próprio, comece por `config.json` e pelo
-  [Guia do projeto](GUIA_PROJETO.md);
-- para desenvolvimento e reprodução científica, consulte o
-  [índice da documentação](README.md).
-
-Lembre-se: completar o tutorial confirma que o software funciona no seu
-computador. Isso não transforma o cenário sintético em evidência sobre uma
-rodovia real.
+**Para guardar o trabalho**, copie a pasta inteira `meu-primeiro-teste` para
+fora de `build/`. A [seção de cópias](RESULTADOS.md#guardar-e-verificar-uma-cópia)
+ensina a conferir a cópia. O comando `make clean` apaga todo o conteúdo de
+`build/`, inclusive seus exemplos e relatórios. Ele é desnecessário para repetir uma atividade.
